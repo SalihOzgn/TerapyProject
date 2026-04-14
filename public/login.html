@@ -55,12 +55,15 @@
           <span data-i18n="back">Geri</span>
         </a>
         <section class="login-container">
-          <div class="login-form-wrapper">
-            <h2 data-i18n="login_title">Giriş Yap</h2>
+          <div class="login-form-wrapper" style="max-width: 500px;">
+            <div style="text-align: center; margin-bottom: 25px;">
+              <h2 data-i18n="login_title" style="margin-bottom: 10px; font-size: 2.8rem; color: var(--ming);">Giriş Yap</h2>
+              <p style="color: #64748b; font-size: 1.4rem;">Hesabınıza erişmek için bilgilerinizi girin.</p>
+            </div>
 
             <form id="loginForm">
-              <div class="input-field-group">
-                <label for="email" data-i18n="login_email_label">E-posta</label>
+              <div class="input-field-group" style="margin-bottom: 20px;">
+                <label for="email" data-i18n="login_email_label" style="font-weight: 600; color: #475569; margin-bottom: 8px; display: block;">E-posta</label>
                 <input
                   type="email"
                   id="email"
@@ -68,10 +71,13 @@
                   placeholder="E-posta adresinizi girin"
                   data-i18n="login_email_placeholder"
                   required
+                  style="padding: 14px 15px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 1.5rem; transition: border-color 0.3s; width: 100%; box-sizing: border-box;" 
+                  onfocus="this.style.borderColor='var(--verdigris)'" 
+                  onblur="this.style.borderColor='#cbd5e1'"
                 />
               </div>
-              <div class="input-field-group">
-                <label for="password" data-i18n="login_password_label">Şifre</label>
+              <div class="input-field-group" style="margin-bottom: 25px;">
+                <label for="password" data-i18n="login_password_label" style="font-weight: 600; color: #475569; margin-bottom: 8px; display: block;">Şifre</label>
                 <input
                   type="password"
                   id="password"
@@ -79,20 +85,22 @@
                   placeholder="Şifrenizi girin"
                   data-i18n="login_password_placeholder"
                   required
+                  style="padding: 14px 15px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 1.5rem; transition: border-color 0.3s; width: 100%; box-sizing: border-box;" 
+                  onfocus="this.style.borderColor='var(--verdigris)'" 
+                  onblur="this.style.borderColor='#cbd5e1'"
                 />
               </div>
-              <button type="submit" class="login-btn" data-i18n="login_btn">Giriş Yap</button>
+              <button type="submit" class="login-btn" data-i18n="login_btn" style="padding: 14px; font-size: 1.6rem; border-radius: 8px; font-weight: 600; letter-spacing: 0.5px; box-shadow: 0 4px 12px rgba(var(--verdigris-rgb), 0.3); width: 100%;">Giriş Yap</button>
             </form>
 
-            <div class="separator"><span data-i18n="login_or">veya</span></div>
-            <button type="button" class="google-login-btn">
-              <ion-icon name="logo-google"></ion-icon>
+            <div class="separator" style="margin: 25px 0;"><span data-i18n="login_or">veya</span></div>
+            <button type="button" class="google-login-btn" style="padding: 12px; border-radius: 8px; font-size: 1.5rem; width: 100%; display: flex; justify-content: center; align-items: center; gap: 10px; border: 1px solid #cbd5e1; background: #fff; color: #475569; font-weight: 600; transition: background 0.3s; cursor: pointer;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='#fff'">
+              <ion-icon name="logo-google" style="font-size: 2rem; color: #ea4335;"></ion-icon>
               <span data-i18n="login_google">Google ile Giriş Yap</span>
             </button>
-            <div class="form-links">
-              <a href="forgot-password.html" title="Şifremi unuttum" data-i18n="login_forgot">Şifremi Unuttum?</a>
-              <span id="patientSignupSeparator" style="display: none;"> | </span>
-              <a id="patientSignupLink" href="signup.html" title="Yeni hesap oluştur" data-i18n="login_signup" style="display: none;">Hesap Oluştur</a>
+            <div class="form-links" style="display: flex; flex-direction: column; gap: 12px; margin-top: 25px; align-items: stretch; text-align: center;">
+              <a id="patientSignupLink" href="signup.html" title="Yeni hesap oluştur" data-i18n="login_signup" style="display: none; background: var(--verdigris); color: #fff; padding: 12px; border-radius: 8px; font-weight: 600; font-size: 1.5rem; text-decoration: none; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); transition: background 0.3s;">Hesap Oluştur</a>
+              <a href="forgot-password.html" title="Şifremi unuttum" data-i18n="login_forgot" style="color: var(--verdigris); font-weight: 500; font-size: 1.4rem; padding: 10px; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; text-decoration: none; transition: background 0.3s;">Şifremi Unuttum?</a>
             </div>
 
             <div id="doctorSignupSection" style="margin-top: 30px; padding: 20px; border: 1px dashed var(--verdigris); border-radius: 12px; background: rgba(var(--verdigris-rgb), 0.05); text-align: center;">

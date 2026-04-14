@@ -709,15 +709,16 @@
             <thead>
               <tr>
                 <th>Doktor Adı</th>
-                <th>E-posta / Telefon</th>
-                <th>İstenen Subdomain</th>
-                <th>Başvuru Tarihi</th>
+                <th>İletişim</th>
+                <th>Belge / T.C. No</th>
+                <th>Subdomain</th>
+                <th>Tarih</th>
                 <th style="text-align: center">İşlem</th>
               </tr>
             </thead>
             <tbody id="requests-list">
               <tr>
-                <td colspan="5" style="text-align: center; padding: 30px">Yükleniyor...</td>
+                <td colspan="6" style="text-align: center; padding: 30px">Yükleniyor...</td>
               </tr>
             </tbody>
           </table>
@@ -1088,7 +1089,7 @@
           const list = document.getElementById("requests-list");
           
           if (data.length === 0) {
-            list.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 30px; color: #64748b;">Bekleyen başvuru bulunmuyor.</td></tr>';
+            list.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">Bekleyen başvuru bulunmuyor.</td></tr>';
             return;
           }
 
@@ -1101,6 +1102,11 @@
               <td>
                 <div>${req.email}</div>
                 <div style="font-size: 1.3rem; color: #64748b;">${req.phone || '-'}</div>
+              </td>
+              <td>
+                <div style="font-size: 1.3rem; margin-bottom: 4px;"><strong>T.C:</strong> ${req.tc_no || '-'}</div>
+                <div style="font-size: 1.3rem; margin-bottom: 4px;"><strong>Dip. No:</strong> ${req.diploma_no || '-'}</div>
+                ${req.document_path ? `<a href="${req.document_path}" target="_blank" style="font-size: 1.2rem; color: var(--primary); text-decoration: underline;"><ion-icon name="document-outline" style="vertical-align: middle;"></ion-icon> Belgeyi Gör</a>` : '<span style="font-size: 1.2rem; color: #ef4444;">Belge Yok</span>'}
               </td>
               <td><span style="background: #eef2ff; color: #4f46e5; padding: 4px 10px; border-radius: 6px; font-weight: 600;">${req.subdomain}</span></td>
               <td>${new Date(req.created_at).toLocaleDateString('tr-TR')}</td>

@@ -73,9 +73,7 @@ window.loadSiteSettings = async function () {
 
       // Show patient signup links on subdomains
       const patientSignupLink = document.getElementById('patientSignupLink');
-      const patientSignupSep = document.getElementById('patientSignupSeparator');
-      if (patientSignupLink) patientSignupLink.style.display = 'inline';
-      if (patientSignupSep) patientSignupSep.style.display = 'inline';
+      if (patientSignupLink) patientSignupLink.style.display = 'block';
 
     } else {
       // Hide Appointment link on the MAIN domain (as requested: ana siteden randevu alınmayacak)
@@ -315,7 +313,7 @@ window.initAuthUI = function () {
           <div class="auth-buttons" style="display: flex; gap: 10px; align-items: center;">
             <a href="login.html" class="navbar-link title-md" data-i18n="nav_login">Giriş Yap</a>
             <span style="color: var(--verdigris); opacity: 0.5;">|</span>
-            <a href="doctor-signup.html" class="navbar-link title-md" style="color: var(--verdigris); font-weight: bold;">Hizmet Veren Ol</a>
+            <a href="doctor-signup.html" class="navbar-link title-md" style="color: #ffffff; font-weight: bold;">Hizmet Veren Ol</a>
           </div>
         `;
       } else {

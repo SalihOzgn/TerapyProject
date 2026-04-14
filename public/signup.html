@@ -54,76 +54,41 @@
           <span data-i18n="back">Geri</span>
         </a>
         <section class="signup-container">
-          <div class="signup-form-wrapper">
-            <h2 data-i18n="signup_title">Hesap Oluştur</h2>
+          <div class="signup-form-wrapper" style="max-width: 600px;">
+            <h2 data-i18n="signup_title" style="margin-bottom: 10px;">Hesap Oluştur</h2>
+            <p style="margin-bottom: 25px; color: #666; font-size: 1.4rem; text-align: center;">Danışan hesabınızı oluşturarak randevularınızı kolayca yönetin.</p>
             <form id="signupForm">
-              <div class="input-field-group">
-                <label for="name" data-i18n="signup_name_label">Ad</label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  placeholder="Adınızı girin"
-                  data-i18n="signup_name_placeholder"
-                  required
-                />
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="input-field-group">
+                  <label for="name" data-i18n="signup_name_label">Ad</label>
+                  <input type="text" id="name" name="name" placeholder="Adınızı girin" data-i18n="signup_name_placeholder" required />
+                </div>
+                <div class="input-field-group">
+                  <label for="surname" data-i18n="signup_surname_label">Soyad</label>
+                  <input type="text" id="surname" name="surname" placeholder="Soyadınızı girin" data-i18n="signup_surname_placeholder" required />
+                </div>
               </div>
-              <div class="input-field-group">
-                <label for="surname" data-i18n="signup_surname_label">Soyad</label>
-                <input
-                  type="text"
-                  id="surname"
-                  name="surname"
-                  placeholder="Soyadınızı girin"
-                  data-i18n="signup_surname_placeholder"
-                  required
-                />
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="input-field-group">
+                  <label for="phone" data-i18n="signup_phone_label">Telefon</label>
+                  <input type="tel" id="phone" name="phone" placeholder="Telefon numaranızı girin" data-i18n="signup_phone_placeholder" required />
+                </div>
+                <div class="input-field-group">
+                  <label for="email" data-i18n="login_email_label">E-posta</label>
+                  <input type="email" id="email" name="email" placeholder="E-posta adresinizi girin" data-i18n="login_email_placeholder" required />
+                </div>
               </div>
-              <div class="input-field-group">
-                <label for="phone" data-i18n="signup_phone_label">Telefon</label>
-                <input
-                  type="tel"
-                  id="phone"
-                  name="phone"
-                  placeholder="Telefon numaranızı girin"
-                  data-i18n="signup_phone_placeholder"
-                  required
-                />
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="input-field-group">
+                  <label for="password" data-i18n="login_password_label">Şifre</label>
+                  <input type="password" id="password" name="password" placeholder="Şifrenizi girin" data-i18n="login_password_placeholder" required />
+                </div>
+                <div class="input-field-group">
+                  <label for="confirm-password" data-i18n="signup_confirm_password">Şifreyi Onayla</label>
+                  <input type="password" id="confirm-password" name="confirm-password" placeholder="Şifrenizi tekrar girin" data-i18n="login_password_placeholder" required />
+                </div>
               </div>
-              <div class="input-field-group">
-                <label for="email" data-i18n="login_email_label">E-posta</label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  placeholder="E-posta adresinizi girin"
-                  data-i18n="login_email_placeholder"
-                  required
-                />
-              </div>
-              <div class="input-field-group">
-                <label for="password" data-i18n="login_password_label">Şifre</label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  placeholder="Şifrenizi girin"
-                  data-i18n="login_password_placeholder"
-                  required
-                />
-              </div>
-              <div class="input-field-group">
-                <label for="confirm-password" data-i18n="signup_confirm_password">Şifreyi Onayla</label>
-                <input
-                  type="password"
-                  id="confirm-password"
-                  name="confirm-password"
-                  placeholder="Şifrenizi tekrar girin"
-                  data-i18n="login_password_placeholder"
-                  required
-                />
-              </div>
-              <button type="submit" class="signup-btn" data-i18n="signup_btn">Hesap Oluştur</button>
+              <button type="submit" class="signup-btn" data-i18n="signup_btn" style="margin-top: 15px;">Hesap Oluştur</button>
             </form>
             <div class="form-links">
               <span data-i18n="signup_already_account">Zaten bir hesabınız var mı?</span>

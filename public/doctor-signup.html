@@ -101,6 +101,23 @@
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div class="input-field-group">
+                  <label for="tc_no">T.C. Kimlik Numarası *</label>
+                  <input type="text" id="tc_no" name="tc_no" placeholder="11 haneli T.C. Kimlik No" required pattern="^[0-9]{11}$" title="Lütfen 11 haneli T.C. Kimlik numaranızı girin." />
+                </div>
+                <div class="input-field-group">
+                  <label for="diploma_no">Diploma / Sicil Numarası *</label>
+                  <input type="text" id="diploma_no" name="diploma_no" placeholder="Diploma veya Sicil No" required />
+                </div>
+              </div>
+
+              <div class="input-field-group">
+                <label for="document">Diploma veya Yetkinlik Belgesi (PDF/Görsel) *</label>
+                <input type="file" id="document" name="document" accept=".pdf, image/*" required style="padding: 10px; border: 1px solid #ddd; border-radius: 8px; width: 100%; background: #f9f9f9;" />
+                <small style="color: #888; margin-top: 5px; display: block;">Başvurunuzun onaylanması için diploma veya uzmanlık belgenizi yüklemeniz zorunludur.</small>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="input-field-group">
                   <label for="email">E-posta Adresi *</label>
                   <input type="email" id="email" name="email" placeholder="E-posta adresiniz" required />
                 </div>
@@ -162,11 +179,6 @@
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
 
-        const name = document.getElementById("name").value;
-        const title = document.getElementById("title").value;
-        const email = document.getElementById("email").value;
-        const phone = document.getElementById("phone").value;
-        const subdomain = document.getElementById("subdomain").value;
         const password = document.getElementById("password").value;
         const confirm = document.getElementById("confirm-password").value;
 
@@ -175,13 +187,14 @@
           return;
         }
 
+        const formData = new FormData(form);
+
         try {
           Swal.fire({ title: 'Gönderiliyor...', didOpen: () => Swal.showLoading() });
 
           const res = await fetch("/api/doctor-signup", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, title, email, phone, subdomain, password }),
+            body: formData,
           });
 
           const data = await res.json();

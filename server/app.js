@@ -344,9 +344,15 @@ async function ensureColumnsExist() {
         subdomain VARCHAR(100) NOT NULL,
         phone VARCHAR(20),
         status VARCHAR(20) DEFAULT 'pending',
+        tc_no VARCHAR(11),
+        diploma_no VARCHAR(50),
+        document_path TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
+    try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS tc_no VARCHAR(11);`); } catch(e){}
+    try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS diploma_no VARCHAR(50);`); } catch(e){}
+    try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS document_path TEXT;`); } catch(e){}
 
     // --- SÜPER ADMİN TANIMLAMA ---
     // slh.ozgen@gmail.com adresini sistem genelinde Süper Admin yapar.
@@ -624,11 +630,12 @@ app.post("/api/translate", async (req, res) => {
 });
 
 // --- DOKTOR KAYIT BAŞVURUSU (Açık API) ---
-app.post("/api/doctor-signup", async (req, res) => {
-  const { name, title, email, password, subdomain, phone } = req.body;
+app.post("/api/doctor-signup", upload.single("document"), async (req, res) => {
+  const { name, title, email, password, subdomain, phone, tc_no, diploma_no } = req.body;
+  const document_path = req.file ? `/uploads/${req.file.filename}` : null;
 
-  if (!name || !email || !password || !subdomain) {
-    return res.status(400).json({ error: "Lütfen zorunlu alanları doldurun." });
+  if (!name || !email || !password || !subdomain || !tc_no || !diploma_no || !document_path) {
+    return res.status(400).json({ error: "Lütfen zorunlu alanları doldurun ve belgenizi yükleyin." });
   }
 
   try {
@@ -654,8 +661,8 @@ app.post("/api/doctor-signup", async (req, res) => {
 
     // 4. İsteği Kaydet
     await db.query(
-      "INSERT INTO clinic_requests (doctor_name, doctor_title, email, password, subdomain, phone) VALUES ($1, $2, $3, $4, $5, $6)",
-      [name, title || 'Uzman Terapist', email, hashedPassword, subdomain.toLowerCase().trim(), phone || null]
+      "INSERT INTO clinic_requests (doctor_name, doctor_title, email, password, subdomain, phone, tc_no, diploma_no, document_path) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+      [name, title || 'Uzman Terapist', email, hashedPassword, subdomain.toLowerCase().trim(), phone || null, tc_no, diploma_no, document_path]
     );
 
     res.status(201).json({ message: "Başvurunuz başarıyla alındı. Süper admin onayından sonra size bilgi verilecektir." });
