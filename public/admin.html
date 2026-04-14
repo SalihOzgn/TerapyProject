@@ -1,699 +1,1972 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Admin Paneli</title>
-    <link rel="stylesheet" href="./assets/css/style.css">
+    <link rel="stylesheet" href="./assets/css/style.css" />
     <script src="./assets/js/i18n.js"></script>
     <style>
-        html, body {
-            min-height: 100%; /* İçerik uzadığında kaymaya izin ver */
-            margin: 0;
-            padding: 0;
-            overflow-y: auto; /* Kaydırmayı zorunlu kıl */
+      html,
+      body {
+        min-height: 100%; /* İçerik uzadığında kaymaya izin ver */
+        margin: 0;
+        padding: 0;
+        overflow-y: auto; /* Kaydırmayı zorunlu kıl */
+      }
+      body {
+        font-family: "Rubik", sans-serif;
+        background-color: var(--alice-blue);
+        color: var(--eerie-black);
+      }
+      .admin-header {
+        background-color: var(--verdigris);
+        color: var(--white);
+        padding: 20px;
+        text-align: center;
+        font-family: "Oswald", sans-serif;
+      }
+
+      .admin-header h1 {
+        margin: 0;
+        font-size: var(--headline-lg);
+      }
+      .admin-container {
+        display: flex;
+        padding: 20px;
+        gap: 20px;
+        min-height: calc(
+          100% - 80px
+        ); /* Header yüksekliği ve paddingler için boşluk bırak */
+        box-sizing: border-box; /* Padding'in yüksekliği etkilememesi için */
+      }
+      .admin-sidebar {
+        width: 250px;
+        background-color: var(--white);
+        padding: 20px;
+        border-radius: var(--radius-12);
+        box-shadow: var(--shadow-1);
+      }
+      .book .row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 2rem;
+      }
+
+      .book .row .image {
+        flex: 1 1 45rem;
+      }
+
+      .book .row .image img {
+        width: 100%;
+      }
+
+      .book .row .form-container {
+        flex: 1 1 45rem;
+        background-color: #f5f5f5;
+        padding: 2rem;
+        border-radius: 0.5rem;
+      }
+
+      .book .row form h3 {
+        font-size: 2.5rem;
+        color: var(--black);
+        padding-bottom: 1rem;
+        text-transform: capitalize;
+      }
+
+      .book .row form .input-box {
+        margin-bottom: 1.5rem;
+      }
+
+      .book .row form label {
+        font-size: 1.6rem;
+        color: var(--black);
+      }
+
+      .book .row form .box {
+        width: 100%;
+        padding: 1rem 1.2rem;
+        font-size: 1.6rem;
+        color: var(--black);
+        border-radius: 0.5rem;
+        border: 0.1rem solid rgba(0, 0, 0, 0.1);
+        margin-top: 0.5rem;
+      }
+      .admin-sidebar ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      .admin-sidebar ul li {
+        margin-bottom: 10px;
+      }
+      .admin-sidebar ul li a {
+        display: block;
+        padding: 10px 15px;
+        color: var(--eerie-black);
+        text-decoration: none;
+        border-radius: var(--radius-6);
+        transition: background-color 0.3s ease;
+      }
+      .admin-sidebar ul li a:hover,
+      .admin-sidebar ul li a.active {
+        background-color: var(--verdigris);
+        color: var(--white);
+      }
+      .admin-content {
+        flex-grow: 1;
+        background-color: var(--white);
+        padding: 30px;
+        border-radius: var(--radius-12);
+        box-shadow: var(--shadow-1);
+        max-height: calc(
+          100vh - 120px
+        ); /* Tarayıcı yüksekliğinden başlık ve paddingleri çıkar */
+        overflow-y: auto; /* İçerik taştığında dikey kaydırma çubuğu göster */
+        box-sizing: border-box; /* Padding'in yüksekliği etkilememesi için */
+      }
+      .admin-section {
+        margin-bottom: 40px;
+        display: none; /* Varsayılan olarak gizli */
+      }
+      .admin-section.active {
+        display: block;
+      }
+      .admin-section h2 {
+        font-family: "Oswald", sans-serif;
+        font-size: var(--headline-md);
+        color: var(--midnight-green);
+        margin-bottom: 20px;
+        border-bottom: 1px solid var(--gainsboro);
+        padding-bottom: 10px;
+      }
+      .action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 1.3rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: none;
+      }
+      .btn-complete {
+        background: #d4edda;
+        color: #155724;
+      }
+      .btn-complete:hover {
+        background: #c3e6cb;
+      }
+      .btn-noshow {
+        background: #fff3cd;
+        color: #856404;
+      }
+      .btn-noshow:hover {
+        background: #ffeeba;
+      }
+      .btn-delete-appointment {
+        background: #f8d7da;
+        color: #721c24;
+      }
+      .btn-delete-appointment:hover {
+        background: #f5c6cb;
+      }
+      .dropdown-menu-container {
+        position: relative;
+        display: inline-block;
+      }
+      .dots-btn {
+        background: none;
+        border: none;
+        font-size: 2.4rem;
+        color: #333; /* Rengi koyulaştırıldı */
+        cursor: pointer;
+        padding: 5px 10px;
+        border-radius: 50%;
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .dots-btn:hover,
+      .dots-btn.active {
+        background-color: var(--alice-blue);
+        color: var(--midnight-green);
+      }
+      .action-dropdown {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 100%;
+        background: white;
+        min-width: 150px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border-radius: 8px;
+        z-index: 100;
+        overflow: hidden;
+        border: 1px solid #eee;
+      }
+      .action-dropdown.show {
+        display: block;
+        animation: fadeIn 0.2s ease-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(-5px);
         }
-        body {
-            font-family: 'Rubik', sans-serif;
-            background-color: var(--alice-blue);
-            color: var(--eerie-black);
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .dropdown-action-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 12px 15px;
+        border: none;
+        background: none;
+        text-align: left;
+        font-size: 1.3rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: 0.2s;
+        color: #444;
+      }
+      .dropdown-action-btn:hover {
+        background-color: #f8f9fa;
+        color: var(--midnight-green);
+      }
+      .dropdown-action-btn ion-icon {
+        font-size: 1.6rem;
+      }
+      .dropdown-complete {
+        color: #155724;
+      }
+      .dropdown-noshow {
+        color: #856404;
+      }
+      .dropdown-delete {
+        color: #dc3545;
+        border-top: 1px solid #eee;
+      }
+      .dropdown-delete:hover {
+        background-color: #fff0f0;
+        color: #c82333;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+      .form-group label {
+        display: block;
+        font-size: var(--title-md);
+        color: var(--eerie-black);
+        margin-bottom: 8px;
+      }
+      .form-group input[type="text"],
+      .form-group textarea {
+        width: 100%;
+        padding: 12px 15px;
+        border: 1px solid var(--gainsboro);
+        border-radius: var(--radius-6);
+        font-size: 14px;
+        color: var(--eerie-black);
+        resize: vertical;
+      }
+      .form-group input[type="file"] {
+        padding: 10px 0;
+      }
+      .form-group button {
+        background-color: var(--verdigris);
+        color: var(--white);
+        padding: 10px 20px;
+        border: none;
+        border-radius: var(--radius-6);
+        cursor: pointer;
+        font-weight: var(--fw-700);
+        transition: background-color 0.3s ease;
+      }
+      .form-group button:hover {
+        background-color: var(--eerie-black);
+      }
+      .form-group h4,
+      h3 {
+        color: var(--midnight-green);
+      }
+      .doctor-card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+      }
+      .doctor-card {
+        background-color: var(--alice-blue);
+        border-radius: var(--radius-12);
+        padding: 20px;
+        text-align: center;
+        box-shadow: var(--shadow-1);
+      }
+      .doctor-card img {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-bottom: 15px;
+      }
+      .doctor-card h3 {
+        font-family: "Oswald", sans-serif;
+        font-size: var(--title-lg);
+        margin-bottom: 5px;
+      }
+      .doctor-card p {
+        font-size: var(--title-sm);
+        color: var(--independece);
+      }
+      .doctor-card .actions button {
+        margin: 5px;
+        padding: 8px 15px;
+        font-size: var(--title-sm);
+      }
+
+      /* Dashboard Styles */
+      .dashboard-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+      }
+      .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: var(--shadow-1);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        transition: transform 0.2s;
+      }
+      .stat-card:hover {
+        transform: translateY(-3px);
+      }
+      .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.8rem;
+      }
+      .stat-info h3 {
+        font-family: var(--ff-oswald);
+        font-size: 2.4rem;
+        color: var(--midnight-green);
+        margin: 0 0 5px 0;
+      }
+      .stat-info p {
+        color: var(--gray-web);
+        margin: 0;
+        font-size: 1.3rem;
+        font-weight: 500;
+      }
+      .upcoming-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid #f0f0f0;
+      }
+      .upcoming-item:last-child {
+        border-bottom: none;
+      }
+      .upcoming-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+      .upcoming-time {
+        background: #e0f2fe;
+        color: #007bff;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-weight: 600;
+        font-size: 1.3rem;
+      }
+
+      /* Responsive Düzenlemeler */
+      .mobile-menu-btn {
+        display: none;
+        background: none;
+        border: none;
+        font-size: 3rem;
+        color: var(--white);
+        cursor: pointer;
+        padding: 5px;
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+      }
+      .overlay.active {
+        display: block;
+        animation: fadeIn 0.3s;
+      }
+
+      @media (max-width: 992px) {
+        .mobile-menu-btn {
+          display: block;
         }
         .admin-header {
-            background-color: var(--verdigris);
-            color: var(--white);
-            padding: 20px;
-            text-align: center;
-            font-family: 'Oswald', sans-serif;
+          position: relative;
         }
-        
         .admin-header h1 {
-            margin: 0;
-            font-size: var(--headline-lg);
+          font-size: 2.4rem;
         }
         .admin-container {
-            display: flex;
-            padding: 20px;
-            gap: 20px;
-            min-height: calc(100% - 80px); /* Header yüksekliği ve paddingler için boşluk bırak */
-            box-sizing: border-box; /* Padding'in yüksekliği etkilememesi için */
+          flex-direction: column;
+          padding: 10px;
         }
         .admin-sidebar {
-            width: 250px;
-            background-color: var(--white);
-            padding: 20px;
-            border-radius: var(--radius-12);
-            box-shadow: var(--shadow-1);
+          position: fixed;
+          top: 0;
+          left: -300px;
+          height: 100vh;
+          width: 250px;
+          z-index: 1000;
+          transition: left 0.3s ease;
+          border-radius: 0;
+          margin-bottom: 0;
+          overflow-y: auto;
         }
-            .book .row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 2rem;
-    }
-
-    .book .row .image {
-      flex: 1 1 45rem;
-    }
-
-    .book .row .image img {
-      width: 100%;
-    }
-
-    .book .row .form-container {
-      flex: 1 1 45rem;
-      background-color: #f5f5f5;
-      padding: 2rem;
-      border-radius: .5rem;
-    }
-
-    .book .row form h3 {
-      font-size: 2.5rem;
-      color: var(--black);
-      padding-bottom: 1rem;
-      text-transform: capitalize;
-    }
-
-    .book .row form .input-box {
-      margin-bottom: 1.5rem;
-    }
-
-    .book .row form label {
-      font-size: 1.6rem;
-      color: var(--black);
-    }
-
-    .book .row form .box {
-      width: 100%;
-      padding: 1rem 1.2rem;
-      font-size: 1.6rem;
-      color: var(--black);
-      border-radius: .5rem;
-      border: .1rem solid rgba(0, 0, 0, .1);
-      margin-top: .5rem;
-    }
+        .admin-sidebar.active {
+          left: 0;
+        }
         .admin-sidebar ul {
-            list-style: none;
-            padding: 0;
-            margin: 0;
+          display: block;
         }
         .admin-sidebar ul li {
-            margin-bottom: 10px;
+          margin-bottom: 5px;
         }
         .admin-sidebar ul li a {
-            display: block;
-            padding: 10px 15px;
-            color: var(--eerie-black);
-            text-decoration: none;
-            border-radius: var(--radius-6);
-            transition: background-color 0.3s ease;
-        }
-        .admin-sidebar ul li a:hover,
-        .admin-sidebar ul li a.active {
-            background-color: var(--verdigris);
-            color: var(--white);
+          padding: 12px 15px;
+          font-size: 1.4rem;
         }
         .admin-content {
-            flex-grow: 1;
-            background-color: var(--white);
-            padding: 30px;
-            border-radius: var(--radius-12);
-            box-shadow: var(--shadow-1);
-            max-height: calc(100vh - 120px); /* Tarayıcı yüksekliğinden başlık ve paddingleri çıkar */
-            overflow-y: auto; /* İçerik taştığında dikey kaydırma çubuğu göster */
-            box-sizing: border-box; /* Padding'in yüksekliği etkilememesi için */
+          max-height: none;
+          padding: 15px;
+          overflow-y: visible; /* Kendi içindeki kaydırmayı devre dışı bırakıp ana sayfayı kaydıralım */
         }
-        .admin-section {
-            margin-bottom: 40px;
-            display: none; /* Varsayılan olarak gizli */
+        .appointment-container {
+          overflow-x: auto !important;
+          -webkit-overflow-scrolling: touch;
         }
-        .admin-section.active {
-            display: block;
+        .search-box {
+          width: 100% !important;
+          margin-top: 15px;
         }
-        .admin-section h2 {
-            font-family: 'Oswald', sans-serif;
-            font-size: var(--headline-md);
-            color: var(--midnight-green);
-            margin-bottom: 20px;
-            border-bottom: 1px solid var(--gainsboro);
-            padding-bottom: 10px;
+        #appointments .section-header {
+          flex-direction: column;
+          align-items: stretch !important;
         }
-        .action-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 8px 12px;
-            border-radius: 6px;
-            font-size: 1.3rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s;
-            border: none;
-        }
-        .btn-complete { background: #d4edda; color: #155724; }
-        .btn-complete:hover { background: #c3e6cb; }
-        .btn-noshow { background: #fff3cd; color: #856404; }
-        .btn-noshow:hover { background: #ffeeba; }
-        .btn-delete-appointment { background: #f8d7da; color: #721c24; }
-        .btn-delete-appointment:hover { background: #f5c6cb; }
-        .dropdown-menu-container {
-            position: relative;
-            display: inline-block;
-        }
-        .dots-btn {
-            background: none;
-            border: none;
-            font-size: 2.4rem;
-            color: #333; /* Rengi koyulaştırıldı */
-            cursor: pointer;
-            padding: 5px 10px;
-            border-radius: 50%;
-            transition: 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .dots-btn:hover, .dots-btn.active {
-            background-color: var(--alice-blue);
-            color: var(--midnight-green);
-        }
-        .action-dropdown {
-            display: none;
-            position: absolute;
-            right: 0;
-            top: 100%;
-            background: white;
-            min-width: 150px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            border-radius: 8px;
-            z-index: 100;
-            overflow: hidden;
-            border: 1px solid #eee;
-        }
-        .action-dropdown.show {
-            display: block;
-            animation: fadeIn 0.2s ease-out;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(-5px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .dropdown-action-btn {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            padding: 12px 15px;
-            border: none;
-            background: none;
-            text-align: left;
-            font-size: 1.3rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: 0.2s;
-            color: #444;
-        }
-        .dropdown-action-btn:hover {
-            background-color: #f8f9fa;
-            color: var(--midnight-green);
-        }
-        .dropdown-action-btn ion-icon {
-            font-size: 1.6rem;
-        }
-        .dropdown-complete { color: #155724; }
-        .dropdown-noshow { color: #856404; }
-        .dropdown-delete { color: #dc3545; border-top: 1px solid #eee; }
-        .dropdown-delete:hover { background-color: #fff0f0; color: #c82333; }
-        
-        .form-group {
-            margin-bottom: 20px;
-        }
-        .form-group label {
-            display: block;
-            font-size: var(--title-md);
-            color: var(--eerie-black);
-            margin-bottom: 8px;
-        }
+      }
+
+      @media (max-width: 600px) {
         .form-group input[type="text"],
-        .form-group textarea {
-            width: 100%;
-            padding: 12px 15px;
-            border: 1px solid var(--gainsboro);
-            border-radius: var(--radius-6);
-            font-size:14px;
-            color: var(--eerie-black);
-            resize: vertical;
-        }
-        .form-group input[type="file"] {
-            padding: 10px 0;
-        }
-        .form-group button {
-            background-color: var(--verdigris);
-            color: var(--white);
-            padding: 10px 20px;
-            border: none;
-            border-radius: var(--radius-6);
-            cursor: pointer;
-            font-weight: var(--fw-700);
-            transition: background-color 0.3s ease;
-        }
-        .form-group button:hover {
-            background-color: var(--eerie-black);
-        }
-        .form-group h4,h3
-        {
-             color: var(--midnight-green);
-        }
-        .doctor-card-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            gap: 20px;
-        }
-        .doctor-card {
-            background-color: var(--alice-blue);
-            border-radius: var(--radius-12);
-            padding: 20px;
-            text-align: center;
-            box-shadow: var(--shadow-1);
-        }
-        .doctor-card img {
-            width: 100px;
-            height: 100px;
-            border-radius: 50%;
-            object-fit: cover;
-            margin-bottom: 15px;
-        }
-        .doctor-card h3 {
-            font-family: 'Oswald', sans-serif;
-            font-size: var(--title-lg);
-            margin-bottom: 5px;
-        }
-        .doctor-card p {
-            font-size: var(--title-sm);
-            color: var(--independece);
-        }
-        .doctor-card .actions button {
-            margin: 5px;
-            padding: 8px 15px;
-            font-size: var(--title-sm);
+        .form-group textarea,
+        #doctorName,
+        #doctorTitle,
+        #doctorPhone,
+        #doctorEmail,
+        #doctorInstagram,
+        #doctorTwitter,
+        #doctorFacebook,
+        #doctorLinkedin,
+        #feature_title1,
+        #feature_title2,
+        #feature_title3,
+        #feature1,
+        #feature2,
+        #feature3,
+        #feature4 {
+          width: 100% !important;
         }
 
-        /* Dashboard Styles */
-        .dashboard-stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 20px;
+        .admin-sidebar ul li a {
+          font-size: 1.2rem;
+          padding: 6px 10px;
         }
-        .stat-card {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: var(--shadow-1);
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            transition: transform 0.2s;
-        }
-        .stat-card:hover {
-            transform: translateY(-3px);
-        }
-        .stat-icon {
-            width: 60px;
-            height: 60px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.8rem;
-        }
-        .stat-info h3 {
-            font-family: var(--ff-oswald);
-            font-size: 2.4rem;
-            color: var(--midnight-green);
-            margin: 0 0 5px 0;
-        }
-        .stat-info p {
-            color: var(--gray-web);
-            margin: 0;
-            font-size: 1.3rem;
-            font-weight: 500;
-        }
-        .upcoming-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid #f0f0f0;
-        }
-        .upcoming-item:last-child {
-            border-bottom: none;
-        }
-        .upcoming-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-        .upcoming-time {
-            background: #e0f2fe;
-            color: #007bff;
-            padding: 5px 10px;
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 1.3rem;
-        }
-
-        /* Responsive Düzenlemeler */
-        @media (max-width: 992px) {
-            .admin-container {
-                flex-direction: column;
-                padding: 10px;
-            }
-            .admin-sidebar {
-                width: 100%;
-                margin-bottom: 0;
-            }
-            .admin-sidebar ul {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 5px;
-                justify-content: center;
-            }
-            .admin-sidebar ul li {
-                margin-bottom: 0;
-            }
-            .admin-sidebar ul li a {
-                padding: 8px 12px;
-                font-size: 1.3rem;
-            }
-            .admin-content {
-                max-height: none;
-                padding: 20px;
-                overflow-y: visible; /* Kendi içindeki kaydırmayı devre dışı bırakıp ana sayfayı kaydıralım */
-            }
-            .admin-header h1 {
-                font-size: 3rem;
-            }
-        }
-
-        @media (max-width: 600px) {
-            .form-group input[type="text"], 
-            .form-group textarea,
-            #doctorName, #doctorTitle, #doctorPhone, #doctorEmail,
-            #doctorInstagram, #doctorTwitter, #doctorFacebook, #doctorLinkedin,
-            #feature_title1, #feature_title2, #feature_title3,
-            #feature1, #feature2, #feature3, #feature4 {
-                width: 100% !important;
-            }
-            
-            .admin-sidebar ul li a {
-                font-size: 1.2rem;
-                padding: 6px 10px;
-            }
-        }
+      }
     </style>
-</head>
-<body>
+  </head>
+  <body>
+    <div class="overlay" id="mobile-overlay" onclick="toggleMobileMenu()"></div>
     <header class="admin-header">
-        <h1 data-i18n="nav_admin">Admin Paneli</h1>
+      <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+        <ion-icon name="menu-outline"></ion-icon>
+      </button>
+      <h1 data-i18n="nav_admin">Admin Paneli</h1>
     </header>
 
     <div class="admin-container">
-        <aside class="admin-sidebar">
-            <ul>
-                <li><a href="#dashboard" class="active" data-section="dashboard" data-i18n="nav_home">Genel Bakış</a></li>
-                <li><a href="#about-us" data-section="about-us" data-i18n="nav_about">Hakkımızda</a></li>
-                <li><a href="#services" data-section="services" data-i18n="nav_services">Hizmetler</a></li>
-                <li><a href="#appointments" data-section="appointments" data-i18n="admin_appointment_title">Randevular Yönetimi</a></li>
-                <li><a href="#settings" data-section="settings" data-i18n="sidebar_settings">Ayarlar</a></li>
-                <li><a href="index.html" data-i18n="back_to_site">Siteye Dön</a></li>
-            </ul>
-        </aside>
+      <aside class="admin-sidebar" id="sidebar">
+        <ul>
+          <li>
+            <a
+              href="#dashboard"
+              class="active"
+              data-section="dashboard"
+              data-i18n="nav_home"
+              >Genel Bakış</a
+            >
+          </li>
+          <li>
+            <a href="#about-us" data-section="about-us" data-i18n="nav_about"
+              >Hakkımızda</a
+            >
+          </li>
+          <li>
+            <a href="#services" data-section="services" data-i18n="nav_services"
+              >Hizmetler</a
+            >
+          </li>
+          <li>
+            <a
+              href="#appointments"
+              data-section="appointments"
+              data-i18n="admin_appointment_title"
+              >Randevular Yönetimi</a
+            >
+          </li>
+          <li>
+            <a
+              href="#settings"
+              data-section="settings"
+              data-i18n="sidebar_settings"
+              >Ayarlar</a
+            >
+          </li>
+          <li><a href="index.html" data-i18n="back_to_site">Siteye Dön</a></li>
+        </ul>
+      </aside>
 
-        <main class="admin-content">
-            <section id="dashboard" class="admin-section active">
-                <div class="section-header" style="margin-bottom: 25px;">
-                    <h2 data-i18n="nav_home" style="margin-bottom: 5px;">Genel Bakış</h2>
-                    <p style="color: var(--gray-web); font-size: 1.4rem;">Kliniğinizin genel durumu ve randevu istatistikleri.</p>
-                </div>
-                
-                <div class="dashboard-sections" style="display: flex; flex-direction: column; gap: 30px;">
-                    <!-- Randevu İstatistikleri -->
-                    <div class="stats-section">
-                        <h3 style="font-family: var(--ff-oswald); font-size: 1.8rem; color: var(--midnight-green); margin-bottom: 15px; border-bottom: 2px solid #eef2f5; padding-bottom: 10px;">
-                            <ion-icon name="calendar-outline" style="vertical-align: middle; margin-right: 5px; color: #007bff;"></ion-icon> Randevu Özeti
-                        </h3>
-                        <div class="dashboard-stats-grid">
-                            <div class="stat-card" style="border-top: 4px solid #007bff;">
-                                <div class="stat-icon" style="background-color: #e0f2fe; color: #007bff;">
-                                    <ion-icon name="today-outline"></ion-icon>
-                                </div>
-                                <div class="stat-info">
-                                    <h3 id="stat-today-apps">0</h3>
-                                    <p>Bugün</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" style="border-top: 4px solid #10b981;">
-                                <div class="stat-icon" style="background-color: #d1fae5; color: #10b981;">
-                                    <ion-icon name="calendar-number-outline"></ion-icon>
-                                </div>
-                                <div class="stat-info">
-                                    <h3 id="stat-weekly-apps">0</h3>
-                                    <p>Bu Hafta</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" style="border-top: 4px solid #f59e0b;">
-                                <div class="stat-icon" style="background-color: #fef3c7; color: #f59e0b;">
-                                    <ion-icon name="people-outline"></ion-icon>
-                                </div>
-                                <div class="stat-info">
-                                    <h3 id="stat-monthly-apps">0</h3>
-                                    <p>Bu Ay</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" style="border-top: 4px solid #6366f1;">
-                                <div class="stat-icon" style="background-color: #e0e7ff; color: #6366f1;">
-                                    <ion-icon name="person-add-outline"></ion-icon>
-                                </div>
-                                <div class="stat-info">
-                                    <h3 id="stat-total-patients">0</h3>
-                                    <p>Toplam Danışan</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+      <main class="admin-content">
+        <section id="dashboard" class="admin-section active">
+          <div class="section-header" style="margin-bottom: 25px">
+            <h2 data-i18n="nav_home" style="margin-bottom: 5px">Genel Bakış</h2>
+            <p style="color: var(--gray-web); font-size: 1.4rem">
+              Kliniğinizin genel durumu ve randevu istatistikleri.
+            </p>
+          </div>
 
-                    <!-- Gelir İstatistikleri -->
-                    <div class="stats-section">
-                        <h3 style="font-family: var(--ff-oswald); font-size: 1.8rem; color: var(--midnight-green); margin-bottom: 15px; border-bottom: 2px solid #eef2f5; padding-bottom: 10px;">
-                            <ion-icon name="wallet-outline" style="vertical-align: middle; margin-right: 5px; color: #10b981;"></ion-icon> Finansal Özet
-                        </h3>
-                        <div class="dashboard-stats-grid">
-                            <div class="stat-card" style="border-top: 4px solid #0ea5e9;">
-                                <div class="stat-icon" style="background-color: #e0f2fe; color: #0ea5e9;">
-                                    <ion-icon name="cash-outline"></ion-icon>
-                                </div>
-                                <div class="stat-info">
-                                    <h3 id="stat-daily-revenue">0 ₺</h3>
-                                    <p>Bugünkü Gelir</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" style="border-top: 4px solid #8b5cf6;">
-                                <div class="stat-icon" style="background-color: #ede9fe; color: #8b5cf6;">
-                                    <ion-icon name="trending-up-outline"></ion-icon>
-                                </div>
-                                <div class="stat-info">
-                                    <h3 id="stat-weekly-revenue">0 ₺</h3>
-                                    <p>Haftalık Gelir</p>
-                                </div>
-                            </div>
-                            <div class="stat-card" style="border-top: 4px solid #ec4899;">
-                                <div class="stat-icon" style="background-color: #fce7f3; color: #ec4899;">
-                                    <ion-icon name="podium-outline"></ion-icon>
-                                </div>
-                                <div class="stat-info">
-                                    <h3 id="stat-monthly-revenue">0 ₺</h3>
-                                    <p>Aylık Gelir</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+          <div
+            class="dashboard-sections"
+            style="display: flex; flex-direction: column; gap: 30px"
+          >
+            <!-- Randevu İstatistikleri -->
+            <div class="stats-section">
+              <h3
+                style="
+                  font-family: var(--ff-oswald);
+                  font-size: 1.8rem;
+                  color: var(--midnight-green);
+                  margin-bottom: 15px;
+                  border-bottom: 2px solid #eef2f5;
+                  padding-bottom: 10px;
+                "
+              >
+                <ion-icon
+                  name="calendar-outline"
+                  style="
+                    vertical-align: middle;
+                    margin-right: 5px;
+                    color: #007bff;
+                  "
+                ></ion-icon>
+                Randevu Özeti
+              </h3>
+              <div class="dashboard-stats-grid">
+                <div class="stat-card" style="border-top: 4px solid #007bff">
+                  <div
+                    class="stat-icon"
+                    style="background-color: #e0f2fe; color: #007bff"
+                  >
+                    <ion-icon name="today-outline"></ion-icon>
+                  </div>
+                  <div class="stat-info">
+                    <h3 id="stat-today-apps">0</h3>
+                    <p>Bugün</p>
+                  </div>
                 </div>
+                <div class="stat-card" style="border-top: 4px solid #10b981">
+                  <div
+                    class="stat-icon"
+                    style="background-color: #d1fae5; color: #10b981"
+                  >
+                    <ion-icon name="calendar-number-outline"></ion-icon>
+                  </div>
+                  <div class="stat-info">
+                    <h3 id="stat-weekly-apps">0</h3>
+                    <p>Bu Hafta</p>
+                  </div>
+                </div>
+                <div class="stat-card" style="border-top: 4px solid #f59e0b">
+                  <div
+                    class="stat-icon"
+                    style="background-color: #fef3c7; color: #f59e0b"
+                  >
+                    <ion-icon name="people-outline"></ion-icon>
+                  </div>
+                  <div class="stat-info">
+                    <h3 id="stat-monthly-apps">0</h3>
+                    <p>Bu Ay</p>
+                  </div>
+                </div>
+                <div class="stat-card" style="border-top: 4px solid #6366f1">
+                  <div
+                    class="stat-icon"
+                    style="background-color: #e0e7ff; color: #6366f1"
+                  >
+                    <ion-icon name="person-add-outline"></ion-icon>
+                  </div>
+                  <div class="stat-info">
+                    <h3 id="stat-total-patients">0</h3>
+                    <p>Toplam Danışan</p>
+                  </div>
+                </div>
+              </div>
+            </div>
 
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 30px;">
-                    <!-- Yaklaşan Randevular -->
-                    <div class="recent-activity-container" style="background: white; padding: 20px; border-radius: 12px; box-shadow: var(--shadow-1);">
-                        <h3 style="font-size: 1.8rem; color: var(--midnight-green); margin-bottom: 15px; font-family: var(--ff-oswald); border-bottom: 1px solid #eee; padding-bottom: 10px;">
-                            <ion-icon name="time-outline" style="vertical-align: middle; color: #0ea5e9;"></ion-icon> Yaklaşan Randevular
-                        </h3>
-                        <ul id="upcoming-appointments-list" style="list-style: none; padding: 0; margin: 0;">
-                            <li><p style="font-size:1.4rem; color:#888;">Yükleniyor...</p></li>
-                        </ul>
-                    </div>
+            <!-- Gelir İstatistikleri -->
+            <div class="stats-section">
+              <h3
+                style="
+                  font-family: var(--ff-oswald);
+                  font-size: 1.8rem;
+                  color: var(--midnight-green);
+                  margin-bottom: 15px;
+                  border-bottom: 2px solid #eef2f5;
+                  padding-bottom: 10px;
+                "
+              >
+                <ion-icon
+                  name="wallet-outline"
+                  style="
+                    vertical-align: middle;
+                    margin-right: 5px;
+                    color: #10b981;
+                  "
+                ></ion-icon>
+                Finansal Özet
+              </h3>
+              <div class="dashboard-stats-grid">
+                <div class="stat-card" style="border-top: 4px solid #0ea5e9">
+                  <div
+                    class="stat-icon"
+                    style="background-color: #e0f2fe; color: #0ea5e9"
+                  >
+                    <ion-icon name="cash-outline"></ion-icon>
+                  </div>
+                  <div class="stat-info">
+                    <h3 id="stat-daily-revenue">0 ₺</h3>
+                    <p>Bugünkü Gelir</p>
+                  </div>
+                </div>
+                <div class="stat-card" style="border-top: 4px solid #8b5cf6">
+                  <div
+                    class="stat-icon"
+                    style="background-color: #ede9fe; color: #8b5cf6"
+                  >
+                    <ion-icon name="trending-up-outline"></ion-icon>
+                  </div>
+                  <div class="stat-info">
+                    <h3 id="stat-weekly-revenue">0 ₺</h3>
+                    <p>Haftalık Gelir</p>
+                  </div>
+                </div>
+                <div class="stat-card" style="border-top: 4px solid #ec4899">
+                  <div
+                    class="stat-icon"
+                    style="background-color: #fce7f3; color: #ec4899"
+                  >
+                    <ion-icon name="podium-outline"></ion-icon>
+                  </div>
+                  <div class="stat-info">
+                    <h3 id="stat-monthly-revenue">0 ₺</h3>
+                    <p>Aylık Gelir</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
-                    <!-- En Sadık Danışanlar -->
-                    <div class="top-patients-container" style="background: white; padding: 20px; border-radius: 12px; box-shadow: var(--shadow-1);">
-                        <h3 style="font-size: 1.8rem; color: var(--midnight-green); margin-bottom: 15px; font-family: var(--ff-oswald); border-bottom: 1px solid #eee; padding-bottom: 10px;">
-                            <ion-icon name="heart-outline" style="vertical-align: middle; color: #ec4899;"></ion-icon> Düzenli Danışanlar
-                        </h3>
-                        <ul id="top-patients-list" style="list-style: none; padding: 0; margin: 0;">
-                            <li><p style="font-size:1.4rem; color:#888;">Yükleniyor...</p></li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
+          <div
+            style="
+              display: grid;
+              grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+              gap: 30px;
+              margin-top: 30px;
+            "
+          >
+            <!-- Yaklaşan Randevular -->
+            <div
+              class="recent-activity-container"
+              style="
+                background: white;
+                padding: 20px;
+                border-radius: 12px;
+                box-shadow: var(--shadow-1);
+              "
+            >
+              <h3
+                style="
+                  font-size: 1.8rem;
+                  color: var(--midnight-green);
+                  margin-bottom: 15px;
+                  font-family: var(--ff-oswald);
+                  border-bottom: 1px solid #eee;
+                  padding-bottom: 10px;
+                "
+              >
+                <ion-icon
+                  name="time-outline"
+                  style="vertical-align: middle; color: #0ea5e9"
+                ></ion-icon>
+                Yaklaşan Randevular
+              </h3>
+              <ul
+                id="upcoming-appointments-list"
+                style="list-style: none; padding: 0; margin: 0"
+              >
+                <li>
+                  <p style="font-size: 1.4rem; color: #888">Yükleniyor...</p>
+                </li>
+              </ul>
+            </div>
 
-            <section id="about-us" class="admin-section">
-                <h3 data-i18n="nav_about">Hakkımızda Sayfası Yönetimi</h3>
-                <div class="form-group">
-                    <h4 data-i18n="about_title">Hakkımızda Başlığı</h4>
-                    <input type="text" id="about_title" rows="1"></input>
-                </div>
-                <div class="form-group">
-                    <h4 data-i18n="about_text">Hakkımızda Metni</h4>
-                    <input type="text" id="about_text" rows="5" placeholder="Hakkımızda sayfasının içeriğini girin." data-i18n="about_text"></input>
-                </div>
-                <div class="form-group">
-                    <h4 data-i18n="nav_services">Başlıklar ve Alt Metinler</h4>
-                    <input type="text" id="feature_title1" rows="1" placeholder="Başlık1" style="width: 25% ;background-color: var(--alice-blue); color: var(--midnight-green); font-size:14px;"></input>
-                    <input type="text" id="feature_desc1" rows="2" placeholder="Özellik1" ></input>
-                    <input type="text" id="feature_title2" rows="1" placeholder="Başlık2" style="width: 25%; background-color: var(--alice-blue);color: var(--midnight-green); font-size:14px;"></input>
-                    <input type="text" id="feature_desc2" rows="2" placeholder="Özellik2" ></input>
-                    <input type="text" id="feature_title3" rows="1" placeholder="Başlık3" style="width: 25%;background-color: var(--alice-blue);color: var(--midnight-green); font-size:14px;"></input>
-                    <input type="text" id="feature_desc3" rows="2" placeholder="Özellik3" ></input>
-                    
-                </div>
-                <div class="form-group">
-                    <h4 data-i18n="feature1">Özellikler</h4>
-                    <input type="text" id="feature1" rows="1" placeholder="Özellik1" style="width: 50% ;background-color: var(--alice-blue); color: var(--midnight-green); font-size:14px;"></input>
-                    <input type="text" id="feature2" rows="1" placeholder="Özellik2" style="width: 50% ;background-color: var(--alice-blue); color: var(--midnight-green); font-size:14px;"></input>
-                    <input type="text" id="feature3" rows="1" placeholder="Özellik3" style="width: 50% ;background-color: var(--alice-blue); color: var(--midnight-green); font-size:14px;"></input> 
-                    <input type="text" id="feature4" rows="1" placeholder="Özellik4" style="width: 50% ;background-color: var(--alice-blue); color: var(--midnight-green); font-size:14px;"></input>
-                    </div>
-                <div class="form-group">
-                    <h4 data-i18n="hero_about_title">Hakkımızda Görseli</h4>
-                    <input type="file" id="aboutUsImage" accept="image/*">
-                    <img id="about_image" src="#" alt="Görsel Önizleme" style="max-width: 200px; margin-top: 10px; display: none;">
-                </div>
-                <div class="form-group">
-                    <button id="saveAboutUs" data-i18n="btn_save">Kaydet</button>
-                </div>
-            </section>
+            <!-- En Sadık Danışanlar -->
+            <div
+              class="top-patients-container"
+              style="
+                background: white;
+                padding: 20px;
+                border-radius: 12px;
+                box-shadow: var(--shadow-1);
+              "
+            >
+              <h3
+                style="
+                  font-size: 1.8rem;
+                  color: var(--midnight-green);
+                  margin-bottom: 15px;
+                  font-family: var(--ff-oswald);
+                  border-bottom: 1px solid #eee;
+                  padding-bottom: 10px;
+                "
+              >
+                <ion-icon
+                  name="heart-outline"
+                  style="vertical-align: middle; color: #ec4899"
+                ></ion-icon>
+                Düzenli Danışanlar
+              </h3>
+              <ul
+                id="top-patients-list"
+                style="list-style: none; padding: 0; margin: 0"
+              >
+                <li>
+                  <p style="font-size: 1.4rem; color: #888">Yükleniyor...</p>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
 
-            
-<section id="services" class="admin-section">
-    <h2 data-i18n="nav_services">Hizmetler Yönetimi</h2>
-    <h3 data-i18n="hero_services_title">Yeni Hizmet Ekle veya Güncelle</h3>
+        <section id="about-us" class="admin-section">
+          <div
+            style="
+              margin-bottom: 25px;
+              border-bottom: 2px solid #f1f5f9;
+              padding-bottom: 15px;
+            "
+          >
+            <h2
+              data-i18n="nav_about"
+              style="
+                margin: 0;
+                color: #1e293b;
+                font-size: 2.2rem;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+              "
+            >
+              <ion-icon
+                name="information-circle-outline"
+                style="color: #10b981"
+              ></ion-icon>
+              Hakkımızda Yönetimi
+            </h2>
+          </div>
 
-    <div class="input-box">
-        <label for="serviceSelect" data-i18n="select_service">Hizmet Seçin:</label>
-        <select id="serviceSelect" name="service" class="box">
-            <option value="" data-i18n="hero_services_title">Yeni Hizmet Ekle</option>
-        </select>
+          <div
+            style="
+              background: #f8fafc;
+              padding: 25px;
+              border-radius: 10px;
+              border: 1px solid #e2e8f0;
+              margin-bottom: 20px;
+            "
+          >
+            <div class="form-group" style="margin-bottom: 20px">
+              <label
+                for="about_title"
+                data-i18n="about_title"
+                style="
+                  color: #475569;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 8px;
+                "
+                >Hakkımızda Başlığı</label
+              >
+              <input
+                type="text"
+                id="about_title"
+                style="
+                  width: 100%;
+                  padding: 12px 15px;
+                  border-radius: 8px;
+                  border: 1px solid #cbd5e1;
+                  font-size: 1.5rem;
+                "
+                placeholder="Başlık girin"
+              />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px">
+              <label
+                for="about_text"
+                data-i18n="about_text"
+                style="
+                  color: #475569;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 8px;
+                "
+                >Metin (Açıklama)</label
+              >
+              <textarea
+                id="about_text"
+                rows="5"
+                style="
+                  width: 100%;
+                  padding: 12px 15px;
+                  border-radius: 8px;
+                  border: 1px solid #cbd5e1;
+                  font-size: 1.5rem;
+                  resize: vertical;
+                "
+                placeholder="Kliniğiniz hakkında detaylı bilgi girin..."
+              ></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px">
+              <label
+                for="aboutUsImage"
+                data-i18n="hero_about_title"
+                style="
+                  color: #475569;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 8px;
+                "
+                >Görsel</label
+              >
+              <input
+                type="file"
+                id="aboutUsImage"
+                accept="image/*"
+                style="
+                  width: 100%;
+                  padding: 9px 15px;
+                  border-radius: 8px;
+                  border: 1px solid #cbd5e1;
+                  font-size: 1.4rem;
+                  background: #fff;
+                "
+              />
+              <img
+                id="about_image"
+                src="#"
+                alt="Görsel Önizleme"
+                style="
+                  max-width: 150px;
+                  margin-top: 15px;
+                  display: none;
+                  border-radius: 8px;
+                  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                "
+              />
+            </div>
+          </div>
+
+          <!-- Özellikler (Grid) -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px">
+            <!-- 3'lü Kart Özellikleri -->
+            <div
+              style="
+                background: #f8fafc;
+                padding: 25px;
+                border-radius: 10px;
+                border: 1px solid #e2e8f0;
+              "
+            >
+              <label
+                style="
+                  color: #475569;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 15px;
+                  font-size: 1.6rem;
+                "
+              >
+                <ion-icon
+                  name="grid-outline"
+                  style="vertical-align: middle; color: #8b5cf6"
+                ></ion-icon>
+                Kart Özellikleri (3 Adet)
+              </label>
+
+              <div style="margin-bottom: 15px">
+                <input
+                  type="text"
+                  id="feature_title1"
+                  placeholder="Başlık 1"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 10px 15px;
+                    border-radius: 8px;
+                    margin-bottom: 5px;
+                    font-weight: 600;
+                    font-size: 1.4rem;
+                  "
+                />
+                <input
+                  type="text"
+                  id="feature_desc1"
+                  placeholder="Açıklama 1"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 10px 15px;
+                    border-radius: 8px;
+                    font-size: 1.4rem;
+                  "
+                />
+              </div>
+              <div style="margin-bottom: 15px">
+                <input
+                  type="text"
+                  id="feature_title2"
+                  placeholder="Başlık 2"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 10px 15px;
+                    border-radius: 8px;
+                    margin-bottom: 5px;
+                    font-weight: 600;
+                    font-size: 1.4rem;
+                  "
+                />
+                <input
+                  type="text"
+                  id="feature_desc2"
+                  placeholder="Açıklama 2"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 10px 15px;
+                    border-radius: 8px;
+                    font-size: 1.4rem;
+                  "
+                />
+              </div>
+              <div>
+                <input
+                  type="text"
+                  id="feature_title3"
+                  placeholder="Başlık 3"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 10px 15px;
+                    border-radius: 8px;
+                    margin-bottom: 5px;
+                    font-weight: 600;
+                    font-size: 1.4rem;
+                  "
+                />
+                <input
+                  type="text"
+                  id="feature_desc3"
+                  placeholder="Açıklama 3"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 10px 15px;
+                    border-radius: 8px;
+                    font-size: 1.4rem;
+                  "
+                />
+              </div>
+            </div>
+
+            <!-- Maddeler -->
+            <div
+              style="
+                background: #f8fafc;
+                padding: 25px;
+                border-radius: 10px;
+                border: 1px solid #e2e8f0;
+              "
+            >
+              <label
+                style="
+                  color: #475569;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 15px;
+                  font-size: 1.6rem;
+                "
+              >
+                <ion-icon
+                  name="list-outline"
+                  style="vertical-align: middle; color: #f59e0b"
+                ></ion-icon>
+                Liste Maddeleri
+              </label>
+
+              <div style="display: flex; flex-direction: column; gap: 10px">
+                <input
+                  type="text"
+                  id="feature1"
+                  placeholder="Madde 1"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    font-size: 1.4rem;
+                  "
+                />
+                <input
+                  type="text"
+                  id="feature2"
+                  placeholder="Madde 2"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    font-size: 1.4rem;
+                  "
+                />
+                <input
+                  type="text"
+                  id="feature3"
+                  placeholder="Madde 3"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    font-size: 1.4rem;
+                  "
+                />
+                <input
+                  type="text"
+                  id="feature4"
+                  placeholder="Madde 4"
+                  style="
+                    width: 100%;
+                    border: 1px solid #cbd5e1;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    font-size: 1.4rem;
+                  "
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top: 20px">
+            <button
+              id="saveAboutUs"
+              data-i18n="btn_save"
+              style="
+                width: 100%;
+                padding: 15px;
+                font-size: 1.6rem;
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                background: #4daab1;
+                color: white;
+                border: none;
+                cursor: pointer;
+              "
+            >
+              <ion-icon
+                name="checkmark-circle-outline"
+                style="font-size: 2rem"
+              ></ion-icon>
+              İçeriği Kaydet
+            </button>
+          </div>
+        </section>
+
+        <section id="services" class="admin-section">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 25px;
+              border-bottom: 2px solid #f1f5f9;
+              padding-bottom: 15px;
+            "
+          >
+            <h2
+              data-i18n="nav_services"
+              style="
+                margin: 0;
+                color: #1e293b;
+                font-size: 2.2rem;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+              "
+            >
+              <ion-icon name="medkit-outline" style="color: #3b82f6"></ion-icon>
+              Hizmetler Yönetimi
+            </h2>
+            <button
+              id="newServiceFormBtn"
+              style="
+                background: #4daab1;
+                color: white;
+                border: none;
+                cursor: pointer;
+                margin: 0;
+                padding: 10px 20px;
+                font-size: 1.4rem;
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+              "
+            >
+              <ion-icon name="add-circle-outline"></ion-icon> Yeni Hizmet Ekle
+            </button>
+          </div>
+
+          <div
+            class="form-group"
+            style="
+              margin-bottom: 30px;
+              background: #f8fafc;
+              padding: 20px;
+              border-radius: 10px;
+              border: 1px solid #e2e8f0;
+            "
+          >
+            <label
+              for="serviceSelect"
+              data-i18n="select_service"
+              style="
+                color: #475569;
+                font-weight: 600;
+                margin-bottom: 10px;
+                display: block;
+                font-size: 1.5rem;
+              "
+              >Düzenlemek İçin Hizmet Seçin:</label
+            >
+            <div style="position: relative">
+              <select
+                id="serviceSelect"
+                name="service"
+                style="
+                  width: 100%;
+                  padding: 14px 20px;
+                  border-radius: 8px;
+                  border: 1px solid #cbd5e1;
+                  background-color: #ffffff;
+                  font-size: 1.5rem;
+                  color: #334155;
+                  appearance: none;
+                  cursor: pointer;
+                  transition: border-color 0.3s ease;
+                  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+                "
+              >
+                <option value="" data-i18n="hero_services_title">
+                  -- Yeni Form Aç (Boş) --
+                </option>
+              </select>
+              <ion-icon
+                name="chevron-down-outline"
+                style="
+                  position: absolute;
+                  right: 15px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  font-size: 2rem;
+                  color: #94a3b8;
+                  pointer-events: none;
+                "
+              ></ion-icon>
+            </div>
+          </div>
+
+          <div
+            id="serviceForm"
+            style="
+              background: #f8fafc;
+              padding: 25px;
+              border-radius: 10px;
+              border: 1px solid #e2e8f0;
+            "
+          >
+            <div class="form-group" style="margin-bottom: 20px">
+              <label
+                for="serviceTitle"
+                style="
+                  color: #475569;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 8px;
+                "
+                >Hizmet Başlığı</label
+              >
+              <input
+                type="text"
+                id="serviceTitle"
+                placeholder="Hizmet Adı"
+                style="
+                  width: 100%;
+                  padding: 12px 15px;
+                  border-radius: 8px;
+                  border: 1px solid #cbd5e1;
+                  font-size: 1.5rem;
+                "
+              />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px">
+              <label
+                for="serviceDesc"
+                style="
+                  color: #475569;
+                  font-weight: 600;
+                  display: block;
+                  margin-bottom: 8px;
+                "
+                >Açıklama</label
+              >
+              <textarea
+                id="serviceDesc"
+                placeholder="Hizmet Açıklaması"
+                rows="4"
+                style="
+                  width: 100%;
+                  padding: 12px 15px;
+                  border-radius: 8px;
+                  border: 1px solid #cbd5e1;
+                  font-size: 1.5rem;
+                  resize: vertical;
+                "
+              ></textarea>
+            </div>
+
+            <div
+              style="
+                display: flex;
+                gap: 20px;
+                align-items: flex-start;
+                margin-bottom: 20px;
+              "
+            >
+              <div class="form-group" style="flex: 1; margin: 0">
+                <label
+                  for="servicePrice"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >Fiyat (₺)</label
+                >
+                <div style="position: relative">
+                  <span
+                    style="
+                      position: absolute;
+                      left: 15px;
+                      top: 50%;
+                      transform: translateY(-50%);
+                      font-size: 1.5rem;
+                      color: #64748b;
+                    "
+                    >₺</span
+                  >
+                  <input
+                    type="number"
+                    id="servicePrice"
+                    placeholder="Fiyat"
+                    style="
+                      width: 100%;
+                      padding: 12px 15px 12px 35px;
+                      border-radius: 8px;
+                      border: 1px solid #cbd5e1;
+                      font-size: 1.5rem;
+                    "
+                  />
+                </div>
+              </div>
+              <div class="form-group" style="flex: 1; margin: 0">
+                <label
+                  for="serviceImage"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >Görsel (Opsiyonel)</label
+                >
+                <input
+                  type="file"
+                  id="serviceImage"
+                  accept="image/*"
+                  style="
+                    width: 100%;
+                    padding: 9px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.4rem;
+                    background: #fff;
+                  "
+                />
+              </div>
+            </div>
+
+            <div
+              id="service_image_preview_container"
+              style="margin-bottom: 20px"
+            >
+              <img
+                id="service_image"
+                src="#"
+                alt="Görsel Önizleme"
+                style="
+                  max-width: 150px;
+                  border-radius: 8px;
+                  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                  display: none;
+                "
+              />
+            </div>
+
+            <div style="display: flex; gap: 15px; margin-top: 30px">
+              <button
+                id="addService"
+                data-i18n="btn_add"
+                style="
+                  flex: 1;
+                  margin: 0;
+                  padding: 15px;
+                  font-size: 1.6rem;
+                  border-radius: 8px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  background: #4daab1;
+                  color: white;
+                  border: none;
+                  cursor: pointer;
+                "
+              >
+                <ion-icon
+                  name="save-outline"
+                  style="font-size: 2rem"
+                ></ion-icon>
+                Ekle
+              </button>
+              <button
+                id="updateService"
+                data-i18n="btn_save"
+                style="
+                  flex: 1;
+                  margin: 0;
+                  padding: 15px;
+                  font-size: 1.6rem;
+                  border-radius: 8px;
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  background: #10b981;
+                  color: white;
+                  border: none;
+                  cursor: pointer;
+                  display: none;
+                "
+              >
+                <ion-icon
+                  name="create-outline"
+                  style="font-size: 2rem"
+                ></ion-icon>
+                Güncelle
+              </button>
+              <button
+                id="deleteService"
+                style="
+                  display: none;
+                  flex: 1;
+                  margin: 0;
+                  padding: 15px;
+                  font-size: 1.6rem;
+                  border-radius: 8px;
+                  background: #ef4444;
+                  color: white;
+                  align-items: center;
+                  justify-content: center;
+                  gap: 8px;
+                  border: none;
+                  cursor: pointer;
+                "
+              >
+                <ion-icon
+                  name="trash-outline"
+                  style="font-size: 2rem"
+                ></ion-icon>
+                Sil
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="appointments" class="admin-section">
+          <div
+            class="section-header"
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              margin-bottom: 25px;
+            "
+          >
+            <div>
+              <h2
+                data-i18n="admin_appointment_title"
+                style="margin-bottom: 5px"
+              >
+                Randevular Yönetimi
+              </h2>
+              <p
+                data-i18n="admin_appointment_subtitle"
+                style="color: var(--gray-web); font-size: 1.4rem"
+              >
+                Randevuları takip edin ve durumlarını güncelleyin.
+              </p>
+            </div>
+            <div class="search-box" style="position: relative; width: 300px">
+              <input
+                type="text"
+                id="appointmentSearch"
+                placeholder="İsim veya hizmet ara..."
+                style="
+                  width: 100%;
+                  padding: 10px 15px 10px 40px;
+                  border-radius: 8px;
+                  border: 1px solid #ddd;
+                  font-size: 1.4rem;
+                "
+              />
+              <ion-icon
+                name="search-outline"
+                style="
+                  position: absolute;
+                  left: 12px;
+                  top: 50%;
+                  transform: translateY(-50%);
+                  font-size: 20px;
+                  color: #888;
+                "
+              ></ion-icon>
+            </div>
+          </div>
+
+          <div
+            class="appointment-container"
+            style="
+              background: white;
+              border-radius: 12px;
+              box-shadow: var(--shadow-1);
+              overflow: visible;
+              padding-bottom: 50px;
+            "
+          >
+            <table
+              class="modern-table"
+              style="width: 100%; border-collapse: collapse; min-width: 800px"
+            >
+              <thead>
+                <tr style="background: #f8f9fa; border-bottom: 2px solid #eee">
+                  <th
+                    style="
+                      padding: 18px 15px;
+                      text-align: left;
+                      font-size: 1.4rem;
+                      font-weight: 600;
+                      color: var(--midnight-green);
+                    "
+                    data-i18n="admin_col_datetime"
+                  >
+                    Tarih & Saat
+                  </th>
+                  <th
+                    style="
+                      padding: 18px 15px;
+                      text-align: left;
+                      font-size: 1.4rem;
+                      font-weight: 600;
+                      color: var(--midnight-green);
+                    "
+                    data-i18n="admin_col_patient"
+                  >
+                    Hasta Bilgileri
+                  </th>
+                  <th
+                    style="
+                      padding: 18px 15px;
+                      text-align: left;
+                      font-size: 1.4rem;
+                      font-weight: 600;
+                      color: var(--midnight-green);
+                    "
+                    data-i18n="admin_col_price"
+                  >
+                    Ücret
+                  </th>
+                  <th
+                    style="
+                      padding: 18px 15px;
+                      text-align: left;
+                      font-size: 1.4rem;
+                      font-weight: 600;
+                      color: var(--midnight-green);
+                    "
+                    data-i18n="admin_col_service"
+                  >
+                    Hizmet
+                  </th>
+                  <th
+                    style="
+                      padding: 18px 15px;
+                      text-align: left;
+                      font-size: 1.4rem;
+                      font-weight: 600;
+                      color: var(--midnight-green);
+                    "
+                    data-i18n="admin_col_therapist"
+                  >
+                    Terapist
+                  </th>
+                  <th
+                    style="
+                      padding: 18px 15px;
+                      text-align: center;
+                      font-size: 1.4rem;
+                      font-weight: 600;
+                      color: var(--midnight-green);
+                    "
+                    data-i18n="admin_col_status"
+                  >
+                    Durum
+                  </th>
+                  <th
+                    style="
+                      padding: 18px 15px;
+                      text-align: center;
+                      font-size: 1.4rem;
+                      font-weight: 600;
+                      color: var(--midnight-green);
+                    "
+                    data-i18n="admin_col_action"
+                  >
+                    İşlem
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="appointmentsTableBody">
+                <tr>
+                  <td
+                    colspan="7"
+                    style="padding: 40px; text-align: center"
+                    data-i18n="loading"
+                  >
+                    Yükleniyor...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="settings" class="admin-section">
+          <div
+            style="
+              margin-bottom: 25px;
+              border-bottom: 2px solid #f1f5f9;
+              padding-bottom: 15px;
+            "
+          >
+            <h2
+              data-i18n="nav_admin"
+              style="
+                margin: 0;
+                color: #1e293b;
+                font-size: 2.2rem;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+              "
+            >
+              <ion-icon
+                name="settings-outline"
+                style="color: #3b82f6"
+              ></ion-icon>
+              Genel Ayarlar
+            </h2>
+          </div>
+
+          <div
+            style="
+              background: #f8fafc;
+              padding: 25px;
+              border-radius: 10px;
+              border: 1px solid #e2e8f0;
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 20px;
+            "
+          >
+            <!-- Sol Sütun -->
+            <div>
+              <div class="form-group" style="margin-bottom: 20px">
+                <label
+                  for="siteTitle"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >Site Başlığı</label
+                >
+                <input
+                  type="text"
+                  id="siteTitle"
+                  placeholder="Site başlığını girin"
+                  style="
+                    width: 100%;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.5rem;
+                  "
+                />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 20px">
+                <label
+                  for="siteLogo"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >Site Logosu</label
+                >
+                <input
+                  type="file"
+                  id="siteLogo"
+                  accept="image/*"
+                  style="
+                    width: 100%;
+                    padding: 9px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.4rem;
+                    background: #fff;
+                  "
+                />
+                <div
+                  id="currentLogoContainer"
+                  style="margin-top: 10px; display: none"
+                >
+                  <p style="font-size: 1.2rem; color: #666">Mevcut Logo:</p>
+                  <img
+                    id="site_logo_preview"
+                    src="#"
+                    alt="Logo Önizleme"
+                    style="
+                      max-width: 150px;
+                      border: 1px solid #ddd;
+                      padding: 5px;
+                      border-radius: 8px;
+                      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+                    "
+                  />
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 20px">
+                <label
+                  for="whatsappNumber"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >WhatsApp Numarası</label
+                >
+                <input
+                  type="text"
+                  id="whatsappNumber"
+                  placeholder="Örn: 905xxxxxxxxx"
+                  style="
+                    width: 100%;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.5rem;
+                  "
+                />
+              </div>
+            </div>
+
+            <!-- Sağ Sütun -->
+            <div>
+              <div class="form-group" style="margin-bottom: 20px">
+                <label
+                  for="contactAddress"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >Adres</label
+                >
+                <input
+                  type="text"
+                  id="contactAddress"
+                  placeholder="Klinik adresini girin"
+                  style="
+                    width: 100%;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.5rem;
+                  "
+                />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 20px">
+                <label
+                  for="contactPhone"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >Telefon Numarası</label
+                >
+                <input
+                  type="text"
+                  id="contactPhone"
+                  placeholder="Örn: 0212 000 00 00"
+                  style="
+                    width: 100%;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.5rem;
+                  "
+                />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 20px">
+                <label
+                  for="contactEmail"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >E-posta Adresi</label
+                >
+                <input
+                  type="email"
+                  id="contactEmail"
+                  placeholder="info@klinik.com"
+                  style="
+                    width: 100%;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.5rem;
+                  "
+                />
+              </div>
+
+              <div class="form-group" style="margin-bottom: 20px">
+                <label
+                  for="workingHours"
+                  style="
+                    color: #475569;
+                    font-weight: 600;
+                    display: block;
+                    margin-bottom: 8px;
+                  "
+                  >Çalışma Saatleri</label
+                >
+                <input
+                  type="text"
+                  id="workingHours"
+                  placeholder="Örn: Pzt - Cmt: 09:00 - 18:00"
+                  style="
+                    width: 100%;
+                    padding: 12px 15px;
+                    border-radius: 8px;
+                    border: 1px solid #cbd5e1;
+                    font-size: 1.5rem;
+                  "
+                />
+              </div>
+            </div>
+          </div>
+
+          <div
+            class="form-group"
+            style="
+              margin-top: 30px;
+              padding: 20px;
+              background: #f8f9fa;
+              border-radius: 8px;
+              border-left: 4px solid #25d366;
+            "
+          >
+            <h3
+              style="
+                margin-top: 0;
+                color: #25d366;
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                font-size: 1.8rem;
+              "
+            >
+              <ion-icon name="logo-whatsapp"></ion-icon> WhatsApp Bot Bağlantısı
+            </h3>
+            <p style="margin-bottom: 15px; color: #555; font-size: 1.4rem">
+              WhatsApp botunu aktif etmek veya yeni bir numaraya bağlamak için
+              aşağıdaki butona tıklayarak QR kodu telefonunuzdan okutun.
+            </p>
+            <a
+              href="/qr"
+              target="_blank"
+              style="
+                display: inline-block;
+                background-color: #25d366;
+                color: white;
+                padding: 10px 20px;
+                border-radius: 5px;
+                text-decoration: none;
+                font-weight: bold;
+                font-size: 1.4rem;
+                transition: background 0.3s;
+              "
+              onmouseover="this.style.backgroundColor = '#128c7e'"
+              onmouseout="this.style.backgroundColor = '#25d366'"
+            >
+              QR Kod Sayfasını Aç
+            </a>
+          </div>
+
+          <div class="form-group" style="margin-top: 20px">
+            <button
+              id="saveSettings"
+              data-i18n="btn_save"
+              style="
+                width: 100%;
+                padding: 15px;
+                font-size: 1.6rem;
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                background: #4daab1;
+                color: white;
+                border: none;
+                cursor: pointer;
+              "
+            >
+              <ion-icon name="save-outline" style="font-size: 2rem"></ion-icon>
+              Ayarları Kaydet
+            </button>
+          </div>
+        </section>
+      </main>
     </div>
 
-    <div id="serviceForm">
-        <div class="form-group">
-            <label for="serviceTitle" data-i18n="nav_services">Hizmet Başlığı</label>
-            <input type="text" id="serviceTitle" placeholder="Hizmet başlığını girin">
-        </div>
-
-        <div class="form-group">
-            <label for="serviceDesc" data-i18n="footer_about_text">Hizmet Açıklaması</label>
-            <textarea id="serviceDesc" rows="3" placeholder="Hizmet açıklamasını girin"></textarea>
-        </div>
-
-        <div class="form-group">
-            <label for="servicePrice">Seans Ücreti (₺)</label>
-            <input type="number" id="servicePrice" placeholder="Örn: 1500" style="width: 100%; padding: 10px 15px; border: 1px solid #ccc; border-radius: 6px; font-size: 1.4rem;">
-        </div>
-
-        <div class="form-group">
-            <label for="serviceImage" data-i18n="hero_about_title">Hizmet Görseli</label>
-            <input type="file" id="serviceImage" accept="image/*">
-            <img id="service_image" src="#" alt="Görsel Önizleme" style="max-width: 200px; margin-top: 10px; display: none;">
-        </div>
-
-        <div class="form-group">
-            <button id="addService" data-i18n="btn_add">Ekle</button>
-            <button id="updateService" data-i18n="btn_save">Güncelle</button>
-            <button id="deleteService">Sil</button>
-        </div>
-    </div>
-</section>
-                   
-           
-
-            <section id="appointments" class="admin-section">
-                <div class="section-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                    <div>
-                        <h2 data-i18n="admin_appointment_title" style="margin-bottom: 5px;">Randevular Yönetimi</h2>
-                        <p data-i18n="admin_appointment_subtitle" style="color: var(--gray-web); font-size: 1.4rem;">Randevuları takip edin ve durumlarını güncelleyin.</p>
-                    </div>
-                    <div class="search-box" style="position: relative; width: 300px;">
-                        <input type="text" id="appointmentSearch" placeholder="İsim veya hizmet ara..." 
-                               style="width: 100%; padding: 10px 15px 10px 40px; border-radius: 8px; border: 1px solid #ddd; font-size: 1.4rem;">
-                        <ion-icon name="search-outline" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 20px; color: #888;"></ion-icon>
-                    </div>
-                </div>
-                
-                <div class="appointment-container" style="background: white; border-radius: 12px; box-shadow: var(--shadow-1); overflow: visible; padding-bottom: 50px;">
-                    <table class="modern-table" style="width: 100%; border-collapse: collapse; min-width: 800px;">
-                        <thead>
-                            <tr style="background: #f8f9fa; border-bottom: 2px solid #eee;">
-                                <th style="padding: 18px 15px; text-align: left; font-size: 1.4rem; font-weight: 600; color: var(--midnight-green);" data-i18n="admin_col_datetime">Tarih & Saat</th>
-                                <th style="padding: 18px 15px; text-align: left; font-size: 1.4rem; font-weight: 600; color: var(--midnight-green);" data-i18n="admin_col_patient">Hasta Bilgileri</th>
-                                <th style="padding: 18px 15px; text-align: left; font-size: 1.4rem; font-weight: 600; color: var(--midnight-green);" data-i18n="admin_col_price">Ücret</th>
-                                <th style="padding: 18px 15px; text-align: left; font-size: 1.4rem; font-weight: 600; color: var(--midnight-green);" data-i18n="admin_col_service">Hizmet</th>
-                                <th style="padding: 18px 15px; text-align: left; font-size: 1.4rem; font-weight: 600; color: var(--midnight-green);" data-i18n="admin_col_therapist">Terapist</th>
-                                <th style="padding: 18px 15px; text-align: center; font-size: 1.4rem; font-weight: 600; color: var(--midnight-green);" data-i18n="admin_col_status">Durum</th>
-                                <th style="padding: 18px 15px; text-align: center; font-size: 1.4rem; font-weight: 600; color: var(--midnight-green);" data-i18n="admin_col_action">İşlem</th>
-                            </tr>
-                        </thead>
-                        <tbody id="appointmentsTableBody">
-                            <tr><td colspan="7" style="padding: 40px; text-align: center;" data-i18n="loading">Yükleniyor...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-
-            <section id="settings" class="admin-section">
-                <h2 data-i18n="nav_admin">Genel Ayarlar</h2>
-                <div class="form-group">
-                    <label for="siteTitle" data-i18n="hero_contact_title">Site Başlığı</label>
-                    <input type="text" id="siteTitle" placeholder="Site başlığını girin">
-                </div>
-                <div class="form-group">
-                    <label for="siteLogo" data-i18n="hero_about_title">Site Logosu</label>
-                    <input type="file" id="siteLogo" accept="image/*">
-                    <div id="currentLogoContainer" style="margin-top: 10px; display: none;">
-                        <p style="font-size: 1.2rem; color: #666;">Mevcut Logo:</p>
-                        <img id="site_logo_preview" src="#" alt="Logo Önizleme" style="max-width: 150px; border: 1px solid #ddd; padding: 5px; border-radius: 4px;">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="whatsappNumber">WhatsApp Numarası (Örn: 905xxxxxxxxx)</label>
-                    <input type="text" id="whatsappNumber" placeholder="905000000000">
-                </div>
-                <div class="form-group" style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #25d366;">
-                    <h3 style="margin-top: 0; color: #25d366; display: flex; align-items: center; gap: 10px;">
-                        <ion-icon name="logo-whatsapp"></ion-icon> WhatsApp Bot Bağlantısı
-                    </h3>
-                    <p style="margin-bottom: 15px; color: #555; font-size: 1.4rem;">WhatsApp botunu aktif etmek veya yeni bir numaraya bağlamak için aşağıdaki butona tıklayarak QR kodu telefonunuzdan okutun.</p>
-                    <a href="/qr" target="_blank" style="display: inline-block; background-color: #25d366; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 1.4rem; transition: background 0.3s;" onmouseover="this.style.backgroundColor='#128c7e'" onmouseout="this.style.backgroundColor='#25d366'">
-                        QR Kod Sayfasını Aç
-                    </a>
-                </div>
-                <div class="form-group">
-                    <button id="saveSettings" data-i18n="btn_save">Ayarları Kaydet</button>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    
-    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
-    <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+    <script
+      type="module"
+      src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"
+    ></script>
+    <script
+      nomodule
+      src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"
+    ></script>
     <script src="./assets/js/i18n.js?v=2"></script>
-    <script src="./assets/js/admin.js?v=2"></script>
-</body>
+    <script src="./assets/js/admin.js?v=3"></script>
+  </body>
 </html>

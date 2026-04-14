@@ -1,3 +1,4 @@
+console.log("Sunucu Başlatılıyor...");
 require("dotenv").config();
 process.env.TZ = "Europe/Istanbul";
 const db = require("./db");
@@ -59,12 +60,6 @@ const generalLimiter = rateLimit({
   message: { error: "Çok fazla istek gönderdiniz. Lütfen daha sonra tekrar deneyin." }
 });
 
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 dakika
-  max: 5, // Giriş denemesini 5 ile sınırla (Brute Force engellemesi)
-  message: { error: "Çok fazla başarısız giriş denemesi. Lütfen 15 dakika bekleyin." }
-});
-
 // JSON okumak için
 app.use(express.static("public"));
 app.use(express.json());
@@ -98,10 +93,21 @@ app.use("/api/", async (req, res, next) => {
   const host = req.hostname;
   let subdomain = null;
 
-  // Subdomain yakalama mantığı
-  if (host.includes('.localhost')) {
+  // EĞER SADECE TEST EDİLMEK İSTENİYORSA (Örn: ngrok/localtunnel ile ?test_subdomain=ahmet)
+  if (req.query.test_subdomain) {
+    subdomain = req.query.test_subdomain;
+  } else if (host.includes('.localhost')) {
     const parts = host.split('.localhost');
     if (parts[0] !== 'localhost' && parts[0] !== '') subdomain = parts[0];
+  } else if (host.includes('.loca.lt')) {
+    // LocalTunnel Test Ortamı İçin (Ana domain fastterapi.loca.lt)
+    const parts = host.split('.loca.lt');
+    if (parts[0] !== 'fastterapi' && parts[0] !== '') subdomain = parts[0];
+  } else if (host.includes('.serveo.net') || host.includes('.serveousercontent.com')) {
+    // Serveo Test Ortamı İçin
+    const domainSuffix = host.includes('.serveo.net') ? '.serveo.net' : '.serveousercontent.com';
+    const parts = host.split(domainSuffix);
+    if (parts[0] !== 'fastterapi' && parts[0] !== '') subdomain = parts[0];
   } else {
     // Canlı ortam (örn: mavi.fastterapi.com)
     const parts = host.split('.');
@@ -315,6 +321,10 @@ async function ensureColumnsExist() {
     await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS about_image TEXT`);
     await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS site_title TEXT`);
     await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS site_logo_url TEXT`);
+    await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS contact_address TEXT`);
+    await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(20)`);
+    await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS contact_email VARCHAR(100)`);
+    await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS working_hours TEXT`);
     // Doctors - bio
     await db.query(`ALTER TABLE doctors ADD COLUMN IF NOT EXISTS bio TEXT`);
     // Ensure ID=1 exists in site_content
@@ -322,6 +332,21 @@ async function ensureColumnsExist() {
     if (res.rowCount === 0) {
       await db.query("INSERT INTO site_content (id, clinic_id, about_title) VALUES (1, 1, 'Hakkımızda') ON CONFLICT DO NOTHING");
     }
+
+    // 7. clinic_requests (Bekleyen Doktor Başvuruları)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS clinic_requests (
+        id SERIAL PRIMARY KEY,
+        doctor_name VARCHAR(255) NOT NULL,
+        doctor_title VARCHAR(255),
+        email VARCHAR(100) NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        subdomain VARCHAR(100) NOT NULL,
+        phone VARCHAR(20),
+        status VARCHAR(20) DEFAULT 'pending',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
 
     // --- SÜPER ADMİN TANIMLAMA ---
     // slh.ozgen@gmail.com adresini sistem genelinde Süper Admin yapar.
@@ -466,6 +491,11 @@ app.get("/", (req, res) => {
 
 // Randevu Al (POST) - Ödeme sonrası gerçek kayıt
 app.post("/api/appointments", async (req, res) => {
+  // ANA SİTEDEN RANDEVU ALINMAYACAK (req.isMainDomain veya req.clinic_id === 1 kontrolü)
+  if (req.clinic_id === 1) {
+    return res.status(403).json({ error: "Ana siteden randevu alınamamaktadır. Lütfen ilgili doktorun sayfasını ziyaret edin." });
+  }
+
   const { patientName, patientPhone, patientEmail, service, therapist, selectedDateTime, userId, service_price } = req.body;
 
   if (!patientName || !patientPhone || !service || !therapist || !selectedDateTime) {
@@ -593,7 +623,132 @@ app.post("/api/translate", async (req, res) => {
   }
 });
 
+// --- DOKTOR KAYIT BAŞVURUSU (Açık API) ---
+app.post("/api/doctor-signup", async (req, res) => {
+  const { name, title, email, password, subdomain, phone } = req.body;
+
+  if (!name || !email || !password || !subdomain) {
+    return res.status(400).json({ error: "Lütfen zorunlu alanları doldurun." });
+  }
+
+  try {
+    // 1. Subdomain kontrolü (Mevcut kliniklerde var mı?)
+    const clinicCheck = await db.query("SELECT id FROM clinics WHERE subdomain = $1", [subdomain.toLowerCase().trim()]);
+    if (clinicCheck.rowCount > 0) {
+      return res.status(400).json({ error: "Bu subdomain zaten kullanımda." });
+    }
+
+    // 2. Email kontrolü (Mevcut isteklerde veya kullanıcılarda var mı?)
+    const userCheck = await db.query("SELECT id FROM users WHERE email = $1", [email]);
+    if (userCheck.rowCount > 0) {
+      return res.status(400).json({ error: "Bu e-posta adresi zaten kayıtlı." });
+    }
+
+    const requestCheck = await db.query("SELECT id FROM clinic_requests WHERE email = $1 AND status = 'pending'", [email]);
+    if (requestCheck.rowCount > 0) {
+      return res.status(400).json({ error: "Bu e-posta adresi ile zaten bekleyen bir başvurunuz bulunuyor." });
+    }
+
+    // 3. Şifre Hashleme
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // 4. İsteği Kaydet
+    await db.query(
+      "INSERT INTO clinic_requests (doctor_name, doctor_title, email, password, subdomain, phone) VALUES ($1, $2, $3, $4, $5, $6)",
+      [name, title || 'Uzman Terapist', email, hashedPassword, subdomain.toLowerCase().trim(), phone || null]
+    );
+
+    res.status(201).json({ message: "Başvurunuz başarıyla alındı. Süper admin onayından sonra size bilgi verilecektir." });
+  } catch (err) {
+    console.error("Doctor Signup Request Error:", err);
+    res.status(500).json({ error: "Başvuru sırasında bir hata oluştu." });
+  }
+});
+
 // --- SUPER ADMIN API (Klinik ve Admin Yönetimi) ---
+
+// Bekleyen klinik başvurularını listele
+app.get("/api/super-admin/clinic-requests", authenticateSuperAdmin, async (req, res) => {
+  try {
+    const result = await db.query("SELECT * FROM clinic_requests WHERE status = 'pending' ORDER BY created_at DESC");
+    res.json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: "Başvurular listelenemedi." });
+  }
+});
+
+// Başvuruyu onayla (Klinik oluştur)
+app.post("/api/super-admin/approve-request/:id", authenticateSuperAdmin, async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const requestRes = await db.query("SELECT * FROM clinic_requests WHERE id = $1 AND status = 'pending'", [id]);
+    if (requestRes.rowCount === 0) return res.status(404).json({ error: "Başvuru bulunamadı." });
+
+    const reqData = requestRes.rows[0];
+
+    await db.query("BEGIN");
+
+    // 1. Kliniği oluştur
+    const clinicResult = await db.query(
+      "INSERT INTO clinics (name, subdomain) VALUES ($1, $2) RETURNING id",
+      [reqData.doctor_name, reqData.subdomain]
+    );
+    const clinicId = clinicResult.rows[0].id;
+
+    // 2. Admin kullanıcısını oluştur (Zaten hashli şifre geliyor)
+    await db.query(
+      "INSERT INTO users (clinic_id, name, email, password, phone, role) VALUES ($1, $2, $3, $4, $5, 'admin')",
+      [clinicId, reqData.doctor_name, reqData.email, reqData.password, reqData.phone]
+    );
+
+    // 3. Doktor profilini oluştur
+    await db.query(
+      "INSERT INTO doctors (clinic_id, full_name, title, email, phone, is_active, bio) VALUES ($1, $2, $3, $4, $5, true, 'Merhaba, web siteme hoş geldiniz!')",
+      [clinicId, reqData.doctor_name, reqData.doctor_title, reqData.email, reqData.phone]
+    );
+
+    // 4. Site içeriğini başlat (Zorunlu tüm alanlara varsayılan değerler eklendi)
+    await db.query(
+      `INSERT INTO site_content (
+        clinic_id, site_title, about_title, about_text, about_image,
+        feature_title1, feature_title2, feature_title3,
+        feature_desc1, feature_desc2, feature_desc3,
+        feature1, feature2, feature3, feature4,
+        site_logo_url, whatsapp_number
+      ) VALUES ($1, $2, 'Hakkımda', 'Danışanlarımıza en iyi hizmeti sunmak için buradayız.', './assets/images/about-banner.png',
+        'Nitelikler', 'Deneyim', 'Uzmanlık Alanları',
+        'Yüksek lisans ve sertifikalı eğitimler.', '10+ yıllık klinik tecrübe.', 'Bireysel ve yetişkin terapisi.',
+        'Sertifikalı ve Lisanslı', 'Klinik Deneyim', 'Özel Teknikler', 'Empatik Yaklaşım',
+        './assets/images/fast-terapi-logo.png', $3
+      )`,
+      [clinicId, reqData.doctor_name, reqData.phone]
+    );
+
+    // 5. Başvuru durumunu güncelle
+    await db.query("UPDATE clinic_requests SET status = 'approved' WHERE id = $1", [id]);
+
+    await db.query("COMMIT");
+    res.json({ message: "Başvuru onaylandı ve doktor sitesi kuruldu." });
+  } catch (err) {
+    await db.query("ROLLBACK");
+    console.error("Approve Request Error:", err);
+    
+    // Hatanın ne olduğunu tam görebilmek için raw mesajı gönderelim
+    res.status(500).json({ error: "Hata Detayı: " + err.message });
+  }
+});
+
+// Başvuruyu reddet
+app.post("/api/super-admin/reject-request/:id", authenticateSuperAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.query("UPDATE clinic_requests SET status = 'rejected' WHERE id = $1", [id]);
+    res.json({ message: "Başvuru reddedildi." });
+  } catch (err) {
+    res.status(500).json({ error: "İşlem sırasında bir hata oluştu." });
+  }
+});
 
 // Tüm klinikleri listele
 app.get("/api/super-admin/clinics", authenticateSuperAdmin, async (req, res) => {
@@ -639,7 +794,7 @@ app.get("/api/super-admin/dashboard-stats", authenticateSuperAdmin, async (req, 
       ORDER BY total_revenue DESC
     `);
 
-    // 3. Zaman bazlı genel toplamlar (Günlük, Haftalık, Aylık)
+    // 3. Zaman bazlı genel toplamlar (Günlük, Haftalık, Aylık) - SADECE DOKTOR SİTELERİ (clinic_id != 1)
     const timeStatsResult = await db.query(`
       SELECT 
         SUM(CASE WHEN appointment_date >= CURRENT_DATE THEN price ELSE 0 END) as daily_revenue,
@@ -649,7 +804,7 @@ app.get("/api/super-admin/dashboard-stats", authenticateSuperAdmin, async (req, 
         SUM(CASE WHEN appointment_date >= date_trunc('month', CURRENT_DATE) THEN price ELSE 0 END) as monthly_revenue,
         COUNT(CASE WHEN appointment_date >= date_trunc('month', CURRENT_DATE) THEN 1 END) as monthly_apps
       FROM appointments
-      WHERE status != 'İptal Edildi'
+      WHERE status != 'İptal Edildi' AND clinic_id != 1
     `);
 
     res.json({
@@ -1003,65 +1158,99 @@ app.post("/api/signup", async (req, res) => {
     res.status(500).json({ error: "Sunucu hatasi" });
   }
 });
-app.post("/api/login", loginLimiter, async (req, res) => {
+app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
 
-  let query = "SELECT * FROM users WHERE email=$1";
-  let params = [email];
+  try {
+    let query = "SELECT * FROM users WHERE email=$1";
+    let params = [email];
 
-  // Eğer bir kliniğin subdomain'indeysek, sadece o kliniğe ait kullanıcıları ara
-  if (req.clinic_id) {
-    query += " AND clinic_id=$2";
-    params.push(req.clinic_id);
-  }
-
-  const result = await db.query(query, params);
-
-  if (result.rows.length === 0) {
-    return res.status(400).json({ error: "Kullanıcı bulunamadı veya bu klinik için yetkiniz yok." });
-  }
-
-  const user = result.rows[0];
-  const match = await bcrypt.compare(password, user.password);
-
-  if (!match) {
-    return res.status(400).json({ error: "Şifre hatalı" });
-  }
-
-  // Eğer ana domainde giriş yapmaya çalışıyorsa ve bir kliniğe bağlıysa (ve süper admin değilse)
-  // onu kendi subdomainine yönlendirecek bilgiyi de gönderelim.
-  let redirectUrl = null;
-  if (!req.clinic_id && user.role !== 'superadmin' && user.clinic_id) {
-    const clinicRes = await db.query("SELECT subdomain FROM clinics WHERE id = $1", [user.clinic_id]);
-    if (clinicRes.rowCount > 0) {
-      const subdomain = clinicRes.rows[0].subdomain;
-      // Host'u dinamik alalım (localhost mu canlı mı?)
-      const hostParts = req.get('host').split('.');
-      let domain = hostParts.slice(-2).join('.'); // örn: localhost:3000 veya site.com
-      if (domain.includes('localhost')) domain = 'localhost:3000';
-      redirectUrl = `http://${subdomain}.${domain}/admin.html`;
+    // Eğer bir alt domain'indeysek (clinic_id 1'den farklıysa), sadece o kliniğe ait kullanıcıları ara.
+    // Ana domain'deyken (clinic_id === 1) tüm kullanıcılara bakıyoruz ki doktorları kendi sitelerine yönlendirebilelim.
+    if (req.clinic_id && req.clinic_id !== 1) {
+      query += " AND clinic_id=$2";
+      params.push(req.clinic_id);
     }
+
+    const result = await db.query(query, params);
+
+    // 1. Kullanıcı bulundu mu?
+    if (result.rows.length > 0) {
+      const user = result.rows[0];
+      const match = await bcrypt.compare(password, user.password);
+
+      if (!match) {
+        return res.status(400).json({ error: "E-posta adresi veya şifre hatalı." });
+      }
+
+      // HASTALAR İÇİN KONTROL: Hasta (user) sadece kendi doktorunun sitesinden giriş yapabilir.
+      // Eğer ana siteden girmeye çalışırsa reddediyoruz çünkü hastaların ana sitede işi yok.
+      if (user.role === 'user' && req.clinic_id !== user.clinic_id) {
+        return res.status(403).json({ error: "Lütfen randevu aldığınız doktorun kendi web sitesi üzerinden giriş yapınız." });
+      }
+
+      // DOKTORLAR İÇİN KONTROL: Eğer ana domainde giriş yapmaya çalışıyorsa (ve süper admin değilse)
+      // onu kendi subdomainine yönlendirecek bilgiyi de gönderelim.
+      let redirectUrl = null;
+      if (req.clinic_id === 1 && user.role === 'admin' && user.clinic_id !== 1) {
+        const clinicRes = await db.query("SELECT subdomain FROM clinics WHERE id = $1", [user.clinic_id]);
+        if (clinicRes.rowCount > 0) {
+          const subdomain = clinicRes.rows[0].subdomain;
+          const host = req.get('host');
+          
+          if (host.includes('localhost')) {
+            redirectUrl = `http://${subdomain}.localhost:3000/admin.html`;
+          } else if (host.includes('.loca.lt')) {
+            redirectUrl = `https://${subdomain}.loca.lt/admin.html`;
+          } else if (host.includes('.serveo.net')) {
+            redirectUrl = `https://${subdomain}.serveo.net/admin.html`;
+          } else {
+            redirectUrl = `https://${subdomain}.fastterapi.com/admin.html`;
+          }
+        }
+      }
+
+      const token = jwt.sign(
+        {
+          id: user.id,
+          clinic_id: user.clinic_id,
+          role: user.role,
+          token_version: user.token_version,
+        },
+        JWT_SECRET,
+        { expiresIn: "1d" },
+      );
+
+      return res.json({
+        token,
+        role: user.role,
+        name: user.name,
+        userId: user.id,
+        redirectUrl: redirectUrl
+      });
+    }
+
+    // 2. Kullanıcı yoksa, Bekleyen Başvurulara bak (Ana sitedeyken veya genel girişte bakılır)
+    if (req.clinic_id === 1) {
+      const requestResult = await db.query("SELECT * FROM clinic_requests WHERE email = $1 AND status = 'pending'", [email]);
+      if (requestResult.rowCount > 0) {
+        const pendingReq = requestResult.rows[0];
+        const isMatch = await bcrypt.compare(password, pendingReq.password);
+        if (isMatch) {
+          return res.status(202).json({ 
+            status: "pending", 
+            message: "Başvurunuz değerlendirme aşamasındadır. Onaylandığında kendi panelinize giriş yapabileceksiniz." 
+          });
+        }
+      }
+    }
+
+    return res.status(400).json({ error: "E-posta adresi veya şifre hatalı." });
+
+  } catch (err) {
+    console.error("Login Error:", err);
+    res.status(500).json({ error: "Giriş sırasında bir hata oluştu." });
   }
-
-  // TOKEN içine rol, clinic_id ve token_version koyuyoruz
-  const token = jwt.sign(
-    {
-      id: user.id,
-      clinic_id: user.clinic_id,
-      role: user.role,
-      token_version: user.token_version,
-    },
-    JWT_SECRET,
-    { expiresIn: "1d" },
-  );
-
-  res.json({
-    token,
-    role: user.role,
-    name: user.name,
-    userId: user.id,
-    redirectUrl: redirectUrl // Frontend buraya yönlendirebilir
-  });
 });
 
 // Şifremi Unuttum - Token Oluştur ve Mail Gönder
@@ -1255,7 +1444,7 @@ app.post(
 
 // General Settings Update (Title, Logo, WhatsApp)
 app.post("/api/site-content/settings", authenticateAdmin, upload.single("logo"), async (req, res) => {
-  const { whatsapp_number, site_title } = req.body;
+  const { whatsapp_number, site_title, contact_address, contact_phone, contact_email, working_hours } = req.body;
   let logo_url = null;
 
   if (req.file) {
@@ -1273,22 +1462,24 @@ app.post("/api/site-content/settings", authenticateAdmin, upload.single("logo"),
           about_title, about_text, about_image,
           feature_title1, feature_title2, feature_title3, 
           feature_desc1, feature_desc2, feature_desc3, 
-          feature1, feature2, feature3, feature4
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+          feature1, feature2, feature3, feature4,
+          contact_address, contact_phone, contact_email, working_hours
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
         [
           req.clinic_id, whatsapp_number || null, site_title || null, logo_url || null, 
           'Hakkımızda', '', '',
           '', '', '', 
           '', '', '', 
-          '', '', '', ''
+          '', '', '', '',
+          contact_address || null, contact_phone || null, contact_email || null, working_hours || null
         ]
       );
     } else {
-      let query = "UPDATE site_content SET whatsapp_number = $1, site_title = $2";
-      let params = [whatsapp_number || null, site_title || null, req.clinic_id];
+      let query = "UPDATE site_content SET whatsapp_number = $1, site_title = $2, contact_address = $4, contact_phone = $5, contact_email = $6, working_hours = $7";
+      let params = [whatsapp_number || null, site_title || null, req.clinic_id, contact_address || null, contact_phone || null, contact_email || null, working_hours || null];
 
       if (logo_url) {
-        query += ", site_logo_url = $4";
+        query += ", site_logo_url = $8";
         params.push(logo_url);
       }
 

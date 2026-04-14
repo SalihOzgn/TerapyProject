@@ -53,6 +53,15 @@ async function authFetch(url, options = {}) {
   return response;
 }
 
+window.toggleMobileMenu = function() {
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('mobile-overlay');
+  if(sidebar && overlay) {
+    sidebar.classList.toggle('active');
+    overlay.classList.toggle('active');
+  }
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   // 1. Sidebar Navigasyonu
   const sidebarLinks = document.querySelectorAll(".admin-sidebar ul li a");
@@ -70,6 +79,14 @@ document.addEventListener("DOMContentLoaded", () => {
       adminSections.forEach((section) => {
         section.classList.toggle("active", section.id === targetSectionId);
       });
+
+      // Mobil cihazda menüden bir linke tıklayınca menüyü kapat
+      if (window.innerWidth <= 992) {
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar && sidebar.classList.contains('active')) {
+          window.toggleMobileMenu();
+        }
+      }
     });
   });
 
@@ -138,6 +155,10 @@ async function loadSiteContent() {
 
       // Site Başlığı ve Logosunu Yükle
       if(document.getElementById("siteTitle")) document.getElementById("siteTitle").value = data.site_title || "";
+      if(document.getElementById("contactAddress")) document.getElementById("contactAddress").value = data.contact_address || "";
+      if(document.getElementById("contactPhone")) document.getElementById("contactPhone").value = data.contact_phone || "";
+      if(document.getElementById("contactEmail")) document.getElementById("contactEmail").value = data.contact_email || "";
+      if(document.getElementById("workingHours")) document.getElementById("workingHours").value = data.working_hours || "";
       const logoPreview = document.getElementById("site_logo_preview");
       const logoContainer = document.getElementById("currentLogoContainer");
       if (logoPreview && data.site_logo_url) {
@@ -188,11 +209,19 @@ async function saveAbout() {
 async function saveSettings() {
   const whatsapp_number = document.getElementById("whatsappNumber").value;
   const site_title = document.getElementById("siteTitle").value;
+  const contact_address = document.getElementById("contactAddress")?.value || "";
+  const contact_phone = document.getElementById("contactPhone")?.value || "";
+  const contact_email = document.getElementById("contactEmail")?.value || "";
+  const working_hours = document.getElementById("workingHours")?.value || "";
   const logoFile = document.getElementById("siteLogo").files[0];
 
   const formData = new FormData();
   formData.append("whatsapp_number", whatsapp_number);
   formData.append("site_title", site_title);
+  formData.append("contact_address", contact_address);
+  formData.append("contact_phone", contact_phone);
+  formData.append("contact_email", contact_email);
+  formData.append("working_hours", working_hours);
   if (logoFile) {
     formData.append("logo", logoFile);
   }
@@ -231,7 +260,7 @@ async function loadServiceSelect() {
   try {
     const res = await authFetch("/api/services");
     const services = await res.json();
-    select.innerHTML = '<option value="">Yeni Hizmet Ekle</option>';
+    select.innerHTML = '<option value="">-- Yeni Form Aç (Boş) --</option>';
     services.forEach(s => {
       const opt = document.createElement("option");
       opt.value = s.id;
@@ -240,6 +269,8 @@ async function loadServiceSelect() {
     });
   } catch (err) { console.error(err); }
 }
+
+document.getElementById("newServiceFormBtn")?.addEventListener("click", clearServiceForm);
 
 document.getElementById("serviceSelect")?.addEventListener("change", async function() {
   const id = this.value;
@@ -253,6 +284,14 @@ document.getElementById("serviceSelect")?.addEventListener("change", async funct
     const img = document.getElementById("service_image");
     if (s.image_path) { img.src = s.image_path; img.style.display = "block"; }
     else img.style.display = "none";
+    
+    const addBtn = document.getElementById("addService");
+    const updateBtn = document.getElementById("updateService");
+    const delBtn = document.getElementById("deleteService");
+    
+    if(addBtn) addBtn.style.display = "none";
+    if(updateBtn) updateBtn.style.display = "flex";
+    if(delBtn) delBtn.style.display = "flex";
   } catch (err) { console.error(err); }
 });
 
@@ -316,11 +355,20 @@ async function deleteService() {
 }
 
 function clearServiceForm() {
+  document.getElementById("serviceSelect").value = "";
   document.getElementById("serviceTitle").value = "";
   document.getElementById("serviceDesc").value = "";
   document.getElementById("servicePrice").value = "";
   document.getElementById("service_image").style.display = "none";
   document.getElementById("serviceImage").value = "";
+  
+  const addBtn = document.getElementById("addService");
+  const updateBtn = document.getElementById("updateService");
+  const delBtn = document.getElementById("deleteService");
+  
+  if(addBtn) addBtn.style.display = "flex";
+  if(updateBtn) updateBtn.style.display = "none";
+  if(delBtn) delBtn.style.display = "none";
 }
 
 // --- RANDEVU YÖNETİMİ ---

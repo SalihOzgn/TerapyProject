@@ -42,12 +42,77 @@ window.loadSiteSettings = async function () {
     }
 
     if (isSubdomain) {
-      // Hide Doctors link in navigation on subdomains
+      // Hide Doctors link in navigation on subdomains (because each subdomain is for ONE doctor)
       const doctorsLinks = document.querySelectorAll('a[href="doctors.html"]');
       doctorsLinks.forEach(link => {
         const parentLi = link.closest('li');
         if (parentLi) parentLi.style.display = 'none';
       });
+
+      // Ensure Appointment links ARE VISIBLE on subdomains
+      const appointmentLinks = document.querySelectorAll('a[href="appointment.html"], [data-i18n="nav_appointment"]');
+      appointmentLinks.forEach(link => {
+        const parentLi = link.closest('li');
+        if (parentLi && parentLi.classList.contains('navbar-item')) {
+          parentLi.style.display = 'block';
+        } else {
+          link.style.display = 'flex'; // or whatever the default was, usually flex/block
+        }
+      });
+      
+      // Hide doctor signup sections and footer links on subdomains
+      const doctorSignupSection = document.getElementById('doctorSignupSection');
+      if (doctorSignupSection) doctorSignupSection.style.display = 'none';
+      
+      const footerDoctorLinks = document.querySelectorAll('[data-i18n="footer_doctor_signup"]');
+      footerDoctorLinks.forEach(link => {
+        const parentLi = link.closest('li');
+        if (parentLi) parentLi.style.display = 'none';
+        else link.style.display = 'none';
+      });
+
+      // Show patient signup links on subdomains
+      const patientSignupLink = document.getElementById('patientSignupLink');
+      const patientSignupSep = document.getElementById('patientSignupSeparator');
+      if (patientSignupLink) patientSignupLink.style.display = 'inline';
+      if (patientSignupSep) patientSignupSep.style.display = 'inline';
+
+    } else {
+      // Hide Appointment link on the MAIN domain (as requested: ana siteden randevu alınmayacak)
+      const appointmentLinks = document.querySelectorAll('a[href="appointment.html"], [data-i18n="nav_appointment"]');
+      appointmentLinks.forEach(link => {
+        const parentLi = link.closest('li');
+        // If it's in the navbar, hide the LI. If it's a button elsewhere, hide the element itself.
+        if (parentLi && parentLi.classList.contains('navbar-item')) {
+          parentLi.style.display = 'none';
+        } else {
+          link.style.display = 'none';
+        }
+      });
+      
+      // Ensure Doctors link IS VISIBLE on the main domain
+      const doctorsLinks = document.querySelectorAll('a[href="doctors.html"]');
+      doctorsLinks.forEach(link => {
+        const parentLi = link.closest('li');
+        if (parentLi) parentLi.style.display = 'block';
+      });
+
+      // Show doctor signup sections and footer links on main domain
+      const doctorSignupSection = document.getElementById('doctorSignupSection');
+      if (doctorSignupSection) doctorSignupSection.style.display = 'block';
+      
+      const footerDoctorLinks = document.querySelectorAll('[data-i18n="footer_doctor_signup"]');
+      footerDoctorLinks.forEach(link => {
+        const parentLi = link.closest('li');
+        if (parentLi) parentLi.style.display = 'list-item';
+        else link.style.display = 'inline-block';
+      });
+
+      // Hide patient signup links on main domain
+      const patientSignupLink = document.getElementById('patientSignupLink');
+      const patientSignupSep = document.getElementById('patientSignupSeparator');
+      if (patientSignupLink) patientSignupLink.style.display = 'none';
+      if (patientSignupSep) patientSignupSep.style.display = 'none';
     }
 
     const res = await fetch("/api/site-content");
@@ -77,11 +142,44 @@ window.loadSiteSettings = async function () {
       const waFab = document.getElementById("whatsappLink");
       if (waFab && data.whatsapp_number) {
         const lang = localStorage.getItem("preferredLanguage") || "tr";
-        const text = lang === "en" ? "Hello, I would like to book an appointment." : "Merhaba, randevu oluşturmak istiyorum.";
+        const text = lang === "en" ? "Hello, I would like to get more information." : "Merhaba, bilgi almak istiyorum.";
         waFab.href = `https://wa.me/${data.whatsapp_number}?text=${encodeURIComponent(text)}`;
         waFab.style.display = "flex";
       } else if (waFab) {
         waFab.style.display = "none";
+      }
+
+      // Update Contact Information
+      const addrEls = document.querySelectorAll(".dynamic-address");
+      const phoneEls = document.querySelectorAll(".dynamic-phone");
+      const emailEls = document.querySelectorAll(".dynamic-email");
+      const hoursEls = document.querySelectorAll(".dynamic-hours");
+
+      if (data.contact_address) {
+        addrEls.forEach(el => el.innerHTML = data.contact_address);
+      }
+      if (data.contact_phone) {
+        phoneEls.forEach(el => {
+          if (el.tagName.toLowerCase() === 'a') {
+            el.href = `tel:${data.contact_phone}`;
+            el.innerHTML = data.contact_phone;
+          } else {
+            el.innerHTML = data.contact_phone;
+          }
+        });
+      }
+      if (data.contact_email) {
+        emailEls.forEach(el => {
+          if (el.tagName.toLowerCase() === 'a') {
+            el.href = `mailto:${data.contact_email}`;
+            el.innerHTML = data.contact_email;
+          } else {
+            el.innerHTML = data.contact_email;
+          }
+        });
+      }
+      if (data.working_hours) {
+        hoursEls.forEach(el => el.innerHTML = data.working_hours);
       }
     }
   } catch (err) {
@@ -201,7 +299,30 @@ window.initAuthUI = function () {
       }
     }
   } else {
-    if (loginItem) loginItem.style.display = "block";
+    if (loginItem) {
+      const host = window.location.hostname;
+      let isMain = true;
+      if (host.includes('.localhost')) {
+        const parts = host.split('.localhost');
+        if (parts[0] !== 'localhost' && parts[0] !== '') isMain = false;
+      } else {
+        const parts = host.split('.');
+        if (parts.length >= 3 && parts[0] !== 'www') isMain = false;
+      }
+
+      if (isMain) {
+        loginItem.innerHTML = `
+          <div class="auth-buttons" style="display: flex; gap: 10px; align-items: center;">
+            <a href="login.html" class="navbar-link title-md" data-i18n="nav_login">Giriş Yap</a>
+            <span style="color: var(--verdigris); opacity: 0.5;">|</span>
+            <a href="doctor-signup.html" class="navbar-link title-md" style="color: var(--verdigris); font-weight: bold;">Hizmet Veren Ol</a>
+          </div>
+        `;
+      } else {
+        loginItem.innerHTML = `<a href="login.html" class="navbar-link title-md" data-i18n="nav_login">Giriş Yap</a>`;
+      }
+      loginItem.style.display = "block";
+    }
     if (userMenu) userMenu.style.display = "none";
   }
 

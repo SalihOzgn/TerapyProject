@@ -8,9 +8,9 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
-      
-      :root { 
-        --sidebar-width: 280px; 
+
+      :root {
+        --sidebar-width: 280px;
         --primary: #4f46e5;
         --primary-light: #eef2ff;
         --secondary: #10b981;
@@ -22,227 +22,555 @@
         --light: #f8fafc;
         --white: #ffffff;
         --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-        --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-        --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        --shadow-md:
+          0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        --shadow-lg:
+          0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
       }
-      
-      body { 
-        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
-        background: #f1f5f9; 
-        margin: 0; 
-        display: flex; 
+
+      body {
+        font-family:
+          "Inter",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: #f1f5f9;
+        margin: 0;
+        display: flex;
         min-height: 100vh;
         color: var(--dark);
       }
 
-      .sidebar { 
-        width: var(--sidebar-width); 
-        background: var(--dark); 
-        color: white; 
-        position: fixed; 
-        height: 100vh; 
-        padding: 0; 
-        display: flex; 
-        flex-direction: column; 
+      .sidebar {
+        width: var(--sidebar-width);
+        background: var(--dark);
+        color: white;
+        position: fixed;
+        height: 100vh;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
         z-index: 1000;
-        box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+        box-shadow: 4px 0 10px rgba(0, 0, 0, 0.1);
       }
 
-      .sidebar-header { 
-        padding: 30px 20px; 
-        background: rgba(255,255,255,0.03);
+      .sidebar-header {
+        padding: 30px 20px;
+        background: rgba(255, 255, 255, 0.03);
         margin-bottom: 10px;
       }
 
-      .sidebar-menu { list-style: none; padding: 10px; flex-grow: 1; overflow-y: auto; margin: 0; }
-      .sidebar-menu li { 
-        padding: 12px 16px; 
-        cursor: pointer; 
-        transition: all 0.2s; 
-        font-size: 1.4rem; 
-        display: flex; 
-        align-items: center; 
+      .sidebar-menu {
+        list-style: none;
+        padding: 10px;
+        flex-grow: 1;
+        overflow-y: auto;
+        margin: 0;
+      }
+      .sidebar-menu li {
+        padding: 12px 16px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 1.4rem;
+        display: flex;
+        align-items: center;
         gap: 12px;
         border-radius: 8px;
         margin-bottom: 4px;
         color: #cbd5e1;
       }
-      .sidebar-menu li:hover { background: rgba(255,255,255,0.05); color: white; }
-      .sidebar-menu li.active { background: var(--primary); color: white; box-shadow: var(--shadow-md); }
-      .sidebar-menu li ion-icon { font-size: 1.8rem; }
+      .sidebar-menu li:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: white;
+      }
+      .sidebar-menu li.active {
+        background: var(--primary);
+        color: white;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar-menu li ion-icon {
+        font-size: 1.8rem;
+      }
 
-      .main-content { margin-left: var(--sidebar-width); flex-grow: 1; padding: 40px; width: calc(100% - var(--sidebar-width)); }
-      
-      .section-card { 
-        background: var(--white); 
-        padding: 32px; 
-        border-radius: 16px; 
-        box-shadow: var(--shadow-sm); 
-        margin-bottom: 30px; 
-        display: none; 
+      .main-content {
+        margin-left: var(--sidebar-width);
+        flex-grow: 1;
+        padding: 40px;
+        width: calc(100% - var(--sidebar-width));
+      }
+
+      .section-card {
+        background: var(--white);
+        padding: 32px;
+        border-radius: 16px;
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 30px;
+        display: none;
         border: 1px solid #e2e8f0;
       }
-      .section-card.active { display: block; animation: fadeIn 0.4s ease-out; }
-      @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      .section-card.active {
+        display: block;
+        animation: fadeIn 0.4s ease-out;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
 
-      .admin-header h1 { font-size: 3rem; font-weight: 800; color: var(--dark); letter-spacing: -0.025em; font-family: "Inter", sans-serif !important; }
+      .admin-header h1 {
+        font-size: 3rem;
+        font-weight: 800;
+        color: var(--dark);
+        letter-spacing: -0.025em;
+        font-family: "Inter", sans-serif !important;
+      }
 
-      .dashboard-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
-      
-      .stat-card { 
-        background: var(--white); 
-        padding: 24px; 
-        border-radius: 16px; 
-        box-shadow: var(--shadow-sm); 
-        display: flex; 
-        align-items: center; 
-        gap: 20px; 
-        transition: transform 0.2s, box-shadow 0.2s;
+      .dashboard-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 24px;
+      }
+
+      .stat-card {
+        background: var(--white);
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
         border: 1px solid #e2e8f0;
       }
-      .stat-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-      
-      .stat-icon { 
-        width: 56px; 
-        height: 56px; 
-        border-radius: 12px; 
-        display: flex; 
-        justify-content: center; 
-        align-items: center; 
-        font-size: 2.4rem; 
+      .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
       }
-      
-      .stat-info h3 { font-size: 2.4rem; font-weight: 700; margin: 0; color: var(--dark); font-family: "Inter", sans-serif !important; }
-      .stat-info p { color: #64748b; margin: 4px 0 0 0; font-size: 1.3rem; font-weight: 500; }
 
-      .modern-table { width: 100%; border-collapse: separate; border-spacing: 0; }
-      .modern-table th { 
-        background: #f8fafc; 
-        padding: 16px; 
-        text-align: left; 
-        font-size: 1.6rem; 
-        font-weight: 600; 
-        text-transform: uppercase; 
-        letter-spacing: 0.05em; 
+      .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 2.4rem;
+      }
+
+      .stat-info h3 {
+        font-size: 2.4rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--dark);
+        font-family: "Inter", sans-serif !important;
+      }
+      .stat-info p {
+        color: #64748b;
+        margin: 4px 0 0 0;
+        font-size: 1.3rem;
+        font-weight: 500;
+      }
+
+      .modern-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      .modern-table th {
+        background: #f8fafc;
+        padding: 16px;
+        text-align: left;
+        font-size: 1.6rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
         color: #64748b;
         border-bottom: 1px solid #e2e8f0;
       }
-      .modern-table td { padding: 16px; border-bottom: 1px solid #f1f5f9; font-size: 1.4rem; vertical-align: middle; }
-      .modern-table tr:last-child td { border-bottom: none; }
-      .modern-table tr:hover td { background: #fbfcfe; }
+      .modern-table td {
+        padding: 16px;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 1.4rem;
+        vertical-align: middle;
+      }
+      .modern-table tr:last-child td {
+        border-bottom: none;
+      }
+      .modern-table tr:hover td {
+        background: #fbfcfe;
+      }
 
-      .btn-save { 
-        background: var(--primary); 
-        color: white; 
-        border: none; 
-        padding: 10px 20px; 
-        border-radius: 8px; 
-        cursor: pointer; 
-        font-weight: 600; 
+      .btn-save {
+        background: var(--primary);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
         font-size: 1.3rem;
         transition: all 0.2s;
       }
-      .btn-save:hover { background: #4338ca; transform: translateY(-1px); box-shadow: var(--shadow-md); }
+      .btn-save:hover {
+        background: #4338ca;
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-md);
+      }
 
-      .clinic-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px; }
-      .modern-card { 
-        background: var(--white); 
-        border: 1px solid #e2e8f0; 
-        padding: 24px; 
-        border-radius: 16px; 
+      .clinic-card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 24px;
+      }
+      .modern-card {
+        background: var(--white);
+        border: 1px solid #e2e8f0;
+        padding: 24px;
+        border-radius: 16px;
         box-shadow: var(--shadow-sm);
         transition: all 0.3s;
-        display: flex; flex-direction: column; justify-content: space-between;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
       }
-      .modern-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--primary-light); }
-      
-      .card-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f1f5f9;}
-      .card-title { font-size: 1.8rem; font-weight: 700; margin: 0; color: var(--dark); font-family: "Inter", sans-serif !important; }
-      .card-icon { width: 45px; height: 45px; background: var(--primary-light); color: var(--primary); border-radius: 12px; display: flex; justify-content: center; align-items: center; font-size: 2.2rem; }
-      
-      .domain-link { 
-        display: inline-flex; 
-        align-items: center; 
-        gap: 8px; 
-        color: var(--primary); 
-        text-decoration: none; 
-        background: var(--primary-light); 
-        padding: 6px 12px; 
-        border-radius: 6px; 
-        font-weight: 600; 
+      .modern-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-lg);
+        border-color: var(--primary-light);
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid #f1f5f9;
+      }
+      .card-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--dark);
+        font-family: "Inter", sans-serif !important;
+      }
+      .card-icon {
+        width: 45px;
+        height: 45px;
+        background: var(--primary-light);
+        color: var(--primary);
+        border-radius: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 2.2rem;
+      }
+
+      .domain-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary);
+        text-decoration: none;
+        background: var(--primary-light);
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-weight: 600;
         font-size: 1.3rem;
       }
 
-      .card-actions { display: flex; gap: 10px; margin-top: 25px; }
-      .btn-action { 
-        flex: 1; 
-        display: inline-flex; 
-        justify-content: center; 
-        align-items: center; 
-        gap: 8px; 
-        padding: 8px 12px; 
-        border-radius: 8px; 
-        font-size: 1.3rem; 
-        font-weight: 600; 
-        cursor: pointer; 
-        transition: all 0.2s; 
+      .card-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 25px;
+      }
+      .btn-action {
+        flex: 1;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 1.3rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
         border: 1px solid #e2e8f0;
         background: white;
       }
-      .btn-manage { background: #f8fafc; color: var(--dark); }
-      .btn-manage:hover { background: #f1f5f9; }
-      .btn-delete-modern { color: var(--danger); border-color: #fecaca; }
-      .btn-delete-modern:hover { background: #fef2f2; border-color: #fca5a5; }
+      .btn-manage {
+        background: #f8fafc;
+        color: var(--dark);
+      }
+      .btn-manage:hover {
+        background: #f1f5f9;
+      }
+      .btn-delete-modern {
+        color: var(--danger);
+        border-color: #fecaca;
+      }
+      .btn-delete-modern:hover {
+        background: #fef2f2;
+        border-color: #fca5a5;
+      }
 
-      .form-group { margin-bottom: 20px; }
-      .form-group label { font-size: 1.3rem; color: #475569; margin-bottom: 6px; display: block; font-weight: 600; }
-      .form-group input, .form-group textarea, .form-group select { 
+      .form-group {
+        margin-bottom: 20px;
+      }
+      .form-group label {
+        font-size: 1.3rem;
+        color: #475569;
+        margin-bottom: 6px;
+        display: block;
+        font-weight: 600;
+      }
+      .form-group input,
+      .form-group textarea,
+      .form-group select {
         width: 100%;
-        border: 1px solid #e2e8f0; 
-        border-radius: 8px; 
-        padding: 10px 14px; 
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px 14px;
         font-size: 1.4rem;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
         box-sizing: border-box;
       }
-      .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+      .form-group input:focus,
+      .form-group textarea:focus,
+      .form-group select:focus {
+        border-color: var(--primary);
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+      }
 
-      .info-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 15px; font-size: 1.3rem; }
-      .info-label { color: #64748b; font-weight: 600; font-size: 1.6rem; text-transform: uppercase; letter-spacing: 0.05em; }
+      .info-row {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        margin-bottom: 15px;
+        font-size: 1.3rem;
+      }
+      .info-label {
+        color: #64748b;
+        font-weight: 600;
+        font-size: 1.6rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
 
       /* Dropdown Menu Styles */
-      .dropdown-menu-container { position: relative; display: inline-block; }
-      .dots-btn { background: none; border: none; font-size: 2.2rem; color: #64748b; cursor: pointer; padding: 4px; border-radius: 50%; transition: 0.2s; display: flex; align-items: center; justify-content: center; }
-      .dots-btn:hover, .dots-btn.active { background-color: #f1f5f9; color: var(--dark); }
-      .action-dropdown { display: none; position: absolute; right: 0; top: 100%; background: white; min-width: 160px; box-shadow: var(--shadow-lg); border-radius: 8px; z-index: 100; overflow: hidden; border: 1px solid #e2e8f0; }
-      .action-dropdown.show { display: block; animation: fadeIn 0.2s ease-out; }
-      .dropdown-action-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px; border: none; background: none; text-align: left; font-size: 1.3rem; font-weight: 500; cursor: pointer; transition: 0.2s; color: #334155; }
-      .dropdown-action-btn:hover { background-color: #f8fafc; color: var(--primary); }
-      .dropdown-action-btn ion-icon { font-size: 1.8rem; }
-      .dropdown-complete { color: #10b981; }
-      .dropdown-noshow { color: #f59e0b; }
-      .dropdown-delete { color: #ef4444; border-top: 1px solid #e2e8f0; }
-      .dropdown-delete:hover { background-color: #fef2f2; color: #dc2626; }
+      .dropdown-menu-container {
+        position: relative;
+        display: inline-block;
+      }
+      .dots-btn {
+        background: none;
+        border: none;
+        font-size: 2.2rem;
+        color: #64748b;
+        cursor: pointer;
+        padding: 4px;
+        border-radius: 50%;
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .dots-btn:hover,
+      .dots-btn.active {
+        background-color: #f1f5f9;
+        color: var(--dark);
+      }
+      .action-dropdown {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: 100%;
+        background: white;
+        min-width: 160px;
+        box-shadow: var(--shadow-lg);
+        border-radius: 8px;
+        z-index: 100;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+      }
+      .action-dropdown.show {
+        display: block;
+        animation: fadeIn 0.2s ease-out;
+      }
+      .dropdown-action-btn {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 16px;
+        border: none;
+        background: none;
+        text-align: left;
+        font-size: 1.3rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: 0.2s;
+        color: #334155;
+      }
+      .dropdown-action-btn:hover {
+        background-color: #f8fafc;
+        color: var(--primary);
+      }
+      .dropdown-action-btn ion-icon {
+        font-size: 1.8rem;
+      }
+      .dropdown-complete {
+        color: #10b981;
+      }
+      .dropdown-noshow {
+        color: #f59e0b;
+      }
+      .dropdown-delete {
+        color: #ef4444;
+        border-top: 1px solid #e2e8f0;
+      }
+      .dropdown-delete:hover {
+        background-color: #fef2f2;
+        color: #dc2626;
+      }
 
       /* Scrollbar */
-      ::-webkit-scrollbar { width: 8px; }
-      ::-webkit-scrollbar-track { background: #f1f5f9; }
-      ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-      ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+      ::-webkit-scrollbar {
+        width: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f5f9;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+      }
+
+      /* Mobile Responsiveness */
+      .mobile-menu-btn {
+        display: none;
+        background: none;
+        border: none;
+        font-size: 3rem;
+        color: var(--dark);
+        cursor: pointer;
+        padding: 5px;
+      }
+      .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 999;
+      }
+      .overlay.active {
+        display: block;
+        animation: fadeIn 0.3s;
+      }
+
+      @media (max-width: 768px) {
+        .sidebar {
+          transform: translateX(-100%);
+          transition: transform 0.3s ease;
+        }
+        .sidebar.active {
+          transform: translateX(0);
+        }
+        .main-content {
+          margin-left: 0;
+          width: 100%;
+          padding: 15px;
+        }
+        .mobile-menu-btn {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-right: 15px;
+        }
+        .admin-header {
+          display: flex;
+          align-items: center;
+        }
+        .admin-header h1 {
+          font-size: 2rem !important;
+        }
+
+        .dashboard-stats-grid {
+          grid-template-columns: 1fr;
+        }
+        .clinic-card-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .modern-table {
+          display: block;
+          overflow-x: auto;
+          white-space: nowrap;
+        }
+
+        .card-actions {
+          flex-direction: column;
+        }
+
+        .section-card {
+          padding: 20px;
+        }
+        .stat-card {
+          padding: 15px;
+          flex-direction: column;
+          text-align: center;
+        }
+        .stat-icon {
+          margin-bottom: 10px;
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+          font-size: 1.6rem;
+          padding: 12px;
+        }
+      }
     </style>
   </head>
   <body>
-    <aside class="sidebar">
+    <div class="overlay" id="mobile-overlay" onclick="toggleMobileMenu()"></div>
+    <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <h2 style="font-family: var(--ff-oswald); font-size: 2rem;">Süper Panel</h2>
-        <p style="font-size: 1.1rem; opacity: 0.7;">Online Fast Terapi</p>
+        <h2 style="font-family: var(--ff-oswald); font-size: 2rem">
+          Süper Panel
+        </h2>
+        <p style="font-size: 1.1rem; opacity: 0.7">Online Fast Terapi</p>
       </div>
       <ul class="sidebar-menu">
         <li class="active" onclick="showSection('dashboard-section', this)">
-          <ion-icon name="stats-chart-outline"></ion-icon> Genel Bakış (Dashboard)
+          <ion-icon name="stats-chart-outline"></ion-icon> Genel Bakış
+          (Dashboard)
         </li>
-        <li onclick="showSection('clinics-section', this)">
+        <li onclick="showSection('clinics-section', this)" class="active">
           <ion-icon name="business-outline"></ion-icon> Alt Domain Yönetimi
+        </li>
+        <li onclick="showSection('requests-section', this)">
+          <ion-icon name="people-outline"></ion-icon> Doktor Başvuruları
         </li>
         <li onclick="showSection('site-settings-section', this)">
           <ion-icon name="settings-outline"></ion-icon> Ana Site Ayarları
@@ -253,10 +581,7 @@
         <li onclick="showSection('services-section', this)">
           <ion-icon name="medical-outline"></ion-icon> Ana Site Hizmetler
         </li>
-        <li onclick="showSection('appointments-section', this)">
-          <ion-icon name="calendar-outline"></ion-icon> Ana Site Randevular
-        </li>
-        <li onclick="window.location.href='index.html'">
+        <li onclick="window.location.href = 'index.html'">
           <ion-icon name="globe-outline"></ion-icon> Siteye Git
         </li>
         <li onclick="logout()">
@@ -266,43 +591,90 @@
     </aside>
 
     <main class="main-content">
-      <div class="admin-header" style="margin-bottom: 30px;">
-        <h1 id="section-title" style="font-family: var(--ff-oswald); font-size: 3rem; color: var(--midnight-green);">Genel Bakış</h1>
+      <div class="admin-header" style="margin-bottom: 30px">
+        <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+          <ion-icon name="menu-outline"></ion-icon>
+        </button>
+        <h1
+          id="section-title"
+          style="
+            font-family: var(--ff-oswald);
+            font-size: 3rem;
+            color: var(--midnight-green);
+            margin: 0;
+          "
+        >
+          Genel Bakış
+        </h1>
       </div>
 
       <!-- 0. Dashboard (Genel Bakış) -->
       <section id="dashboard-section" class="section-card active">
-        <div class="dashboard-stats-grid" style="margin-bottom: 30px;">
-          <div class="stat-card" style="border-top: 4px solid #4f46e5;">
-            <div class="stat-icon" style="background: #eef2ff; color: #4f46e5;"><ion-icon name="business-outline"></ion-icon></div>
-            <div class="stat-info"><h3 id="super-total-clinics">0</h3><p>Toplam Doktor Sitesi</p></div>
+        <div class="dashboard-stats-grid" style="margin-bottom: 30px">
+          <div class="stat-card" style="border-top: 4px solid #4f46e5">
+            <div class="stat-icon" style="background: #eef2ff; color: #4f46e5">
+              <ion-icon name="business-outline"></ion-icon>
+            </div>
+            <div class="stat-info">
+              <h3 id="super-total-clinics">0</h3>
+              <p>Toplam Doktor Sitesi</p>
+            </div>
           </div>
-          <div class="stat-card" style="border-top: 4px solid #10b981;">
-            <div class="stat-icon" style="background: #ecfdf5; color: #10b981;"><ion-icon name="cash-outline"></ion-icon></div>
-            <div class="stat-info"><h3 id="super-monthly-revenue">0 ₺</h3><p>Aylık Toplam Ciro</p></div>
+          <div class="stat-card" style="border-top: 4px solid #10b981">
+            <div class="stat-icon" style="background: #ecfdf5; color: #10b981">
+              <ion-icon name="cash-outline"></ion-icon>
+            </div>
+            <div class="stat-info">
+              <h3 id="super-monthly-revenue">0 ₺</h3>
+              <p>Aylık Toplam Ciro</p>
+            </div>
           </div>
-          <div class="stat-card" style="border-top: 4px solid #3b82f6;">
-            <div class="stat-icon" style="background: #eff6ff; color: #3b82f6;"><ion-icon name="people-outline"></ion-icon></div>
-            <div class="stat-info"><h3 id="super-monthly-apps">0</h3><p>Aylık Toplam Randevu</p></div>
+          <div class="stat-card" style="border-top: 4px solid #3b82f6">
+            <div class="stat-icon" style="background: #eff6ff; color: #3b82f6">
+              <ion-icon name="people-outline"></ion-icon>
+            </div>
+            <div class="stat-info">
+              <h3 id="super-monthly-apps">0</h3>
+              <p>Aylık Toplam Randevu</p>
+            </div>
           </div>
         </div>
 
-        <div style="background: white; padding: 25px; border-radius: 12px; box-shadow: var(--shadow-1);">
-          <h3 style="margin-bottom: 20px; font-family: var(--ff-oswald); color: var(--midnight-green);">Doktor Siteleri Performans Takibi</h3>
-          <div style="overflow-x: auto;">
+        <div
+          style="
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-1);
+          "
+        >
+          <h3
+            style="
+              margin-bottom: 20px;
+              font-family: var(--ff-oswald);
+              color: var(--midnight-green);
+            "
+          >
+            Doktor Siteleri Performans Takibi
+          </h3>
+          <div style="overflow-x: auto">
             <table class="modern-table">
               <thead>
                 <tr>
                   <th>Doktor / Site</th>
-                  <th style="text-align:center;">Danışan</th>
-                  <th style="text-align:center;">Randevu</th>
+                  <th style="text-align: center">Danışan</th>
+                  <th style="text-align: center">Randevu</th>
                   <th>Aylık Ciro</th>
                   <th>Haftalık Ciro</th>
                   <th>Günlük Ciro</th>
                 </tr>
               </thead>
               <tbody id="super-clinic-performance-table">
-                <tr><td colspan="6" style="text-align: center; padding: 30px;">Yükleniyor...</td></tr>
+                <tr>
+                  <td colspan="6" style="text-align: center; padding: 30px">
+                    Yükleniyor...
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -311,113 +683,289 @@
 
       <!-- 1. Alt Domain (Klinik) Yönetimi -->
       <section id="clinics-section" class="section-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <h3>Klinikler ve Doktor Siteleri</h3>
-          <button class="btn-save" onclick="showAddClinicModal()">+ Yeni Klinik Ekle</button>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+          "
+        >
+          <h3>Doktor Siteleri</h3>
+          <button class="btn-save" onclick="showAddClinicModal()">
+            + Yeni Doktor Ekle
+          </button>
         </div>
         <div id="clinics-list" class="clinic-card-grid"></div>
       </section>
 
-      <!-- 2. Ana Site Ayarları -->
-      <section id="site-settings-section" class="section-card">
-        <h3>Genel Site Ayarları (Merkez)</h3>
-        <div class="form-group">
-          <label>Site Başlığı</label>
-          <input type="text" id="mainSiteTitle">
+      <!-- Bekleyen Doktor Başvuruları -->
+      <section id="requests-section" class="section-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+          <h3>Bekleyen Doktor Başvuruları</h3>
         </div>
-        <div class="form-group">
-          <label>WhatsApp Numarası</label>
-          <input type="text" id="mainWhatsapp">
-        </div>
-        <button class="btn-save" onclick="saveMainSettings()">Ayarları Kaydet</button>
-      </section>
-
-      <!-- 3. Hakkımızda -->
-      <section id="site-content-section" class="section-card">
-        <h3>Hakkımızda Yönetimi</h3>
-        <div class="form-group">
-          <label>Başlık</label>
-          <input type="text" id="mainAboutTitle">
-        </div>
-        <div class="form-group">
-          <label>Metin</label>
-          <textarea id="mainAboutText" rows="6"></textarea>
-        </div>
-        <div class="form-group">
-          <label>Görsel</label>
-          <input type="file" id="mainAboutImage" accept="image/*">
-          <img id="main_about_image_preview" style="max-width: 150px; margin-top: 10px; display: none;" src="">
-        </div>
-        <button class="btn-save" onclick="saveMainAbout()">İçeriği Kaydet</button>
-      </section>
-
-      <!-- 4. Hizmetler -->
-      <section id="services-section" class="section-card">
-        <h3>Hizmet Yönetimi</h3>
-        <div class="form-group">
-          <label>Hizmet Seçin:</label>
-          <select id="serviceSelect" onchange="loadServiceDetails(this.value)">
-            <option value="">Yeni Hizmet Ekle</option>
-          </select>
-        </div>
-        <div class="form-group"><label>Başlık</label><input type="text" id="serviceTitle"></div>
-        <div class="form-group"><label>Açıklama</label><textarea id="serviceDesc" rows="3"></textarea></div>
-        <div class="form-group"><label>Fiyat (₺)</label><input type="number" id="servicePrice"></div>
-        <div class="form-group">
-          <label>Görsel</label>
-          <input type="file" id="serviceImage" accept="image/*">
-          <img id="service_image_preview" style="max-width: 150px; margin-top: 10px; display: none;" src="">
-        </div>
-        <button class="btn-save" onclick="saveService()">Kaydet</button>
-        <button class="btn-delete" id="deleteServiceBtn" onclick="deleteService()" style="display: none; background: #dc3545; color: white;">Sil</button>
-      </section>
-
-      <!-- 5. Randevular -->
-      <section id="appointments-section" class="section-card">
-        <h3>Gelen Randevular</h3>
-        <div style="overflow: visible; padding-bottom: 100px;">
+        <div style="overflow-x: auto;">
           <table class="modern-table">
             <thead>
               <tr>
-                <th>Tarih</th>
-                <th>Hasta</th>
-                <th>Ücret</th>
-                <th>Hizmet</th>
-                <th>Durum</th>
-                <th style="text-align: center;">İşlem</th>
+                <th>Doktor Adı</th>
+                <th>E-posta / Telefon</th>
+                <th>İstenen Subdomain</th>
+                <th>Başvuru Tarihi</th>
+                <th style="text-align: center">İşlem</th>
               </tr>
             </thead>
-            <tbody id="appointments-list"></tbody>
+            <tbody id="requests-list">
+              <tr>
+                <td colspan="5" style="text-align: center; padding: 30px">Yükleniyor...</td>
+              </tr>
+            </tbody>
           </table>
         </div>
       </section>
+
+      <!-- 2. Ana Site Ayarları -->
+      <section id="site-settings-section" class="section-card" style="background: #ffffff; border-radius: 12px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+        <div style="margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
+          <h3 style="margin: 0; color: #1e293b; font-size: 2.2rem; display: flex; align-items: center; gap: 10px;">
+            <ion-icon name="settings-outline" style="color: #3b82f6;"></ion-icon> Genel Site Ayarları (Merkez)
+          </h3>
+        </div>
+        
+        <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          
+          <!-- Sol Sütun -->
+          <div>
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Site Başlığı</label>
+              <input type="text" id="mainSiteTitle" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Örn: Fast Terapi Merkezi" />
+            </div>
+            
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Site Logosu</label>
+              <input type="file" id="mainSiteLogo" accept="image/*" style="width: 100%; padding: 9px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.4rem; background: #fff;" />
+              <img id="main_site_logo_preview" style="max-width: 150px; margin-top: 15px; display: none; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" src="" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">WhatsApp Numarası</label>
+              <input type="text" id="mainWhatsapp" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Örn: 905xxxxxxxxx" />
+            </div>
+          </div>
+
+          <!-- Sağ Sütun -->
+          <div>
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Adres</label>
+              <input type="text" id="mainContactAddress" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Klinik adresini girin" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Telefon Numarası</label>
+              <input type="text" id="mainContactPhone" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Örn: 0212 000 00 00" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">E-posta Adresi</label>
+              <input type="text" id="mainContactEmail" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="info@klinik.com" />
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Çalışma Saatleri</label>
+              <input type="text" id="mainWorkingHours" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Örn: Pzt - Cmt: 09:00 - 18:00" />
+            </div>
+          </div>
+          
+        </div>
+
+        <button class="btn-save" onclick="saveMainSettings()" style="width: 100%; margin-top: 20px; padding: 15px; font-size: 1.6rem; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #3b82f6;">
+          <ion-icon name="save-outline" style="font-size: 2rem;"></ion-icon> Ayarları Kaydet
+        </button>
+      </section>
+
+      <!-- 3. Hakkımızda -->
+      <section id="site-content-section" class="section-card" style="background: #ffffff; border-radius: 12px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 30px;">
+        <div style="margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
+          <h3 style="margin: 0; color: #1e293b; font-size: 2.2rem; display: flex; align-items: center; gap: 10px;">
+            <ion-icon name="information-circle-outline" style="color: #10b981;"></ion-icon> Hakkımızda Yönetimi
+          </h3>
+        </div>
+
+        <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Ana Başlık</label>
+            <input type="text" id="mainAboutTitle" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Hakkımızda sayfası başlığı" />
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Metin (Açıklama)</label>
+            <textarea id="mainAboutText" rows="5" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem; resize: vertical;" placeholder="Kliniğiniz hakkında detaylı bilgi girin..."></textarea>
+          </div>
+          
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Görsel</label>
+            <input type="file" id="mainAboutImage" accept="image/*" style="width: 100%; padding: 9px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.4rem; background: #fff;" />
+            <img id="main_about_image_preview" style="max-width: 150px; margin-top: 15px; display: none; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" src="" />
+          </div>
+        </div>
+
+        <!-- Özellikler (Grid) -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <!-- 3'lü Kart Özellikleri -->
+          <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0;">
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 15px; font-size: 1.6rem;">
+              <ion-icon name="grid-outline" style="vertical-align: middle; color: #8b5cf6;"></ion-icon> Kart Özellikleri (3 Adet)
+            </label>
+            
+            <div style="margin-bottom: 15px;">
+              <input type="text" id="mainFeatureTitle1" placeholder="Başlık 1" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureDesc1" placeholder="Açıklama 1" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
+            </div>
+            <div style="margin-bottom: 15px;">
+              <input type="text" id="mainFeatureTitle2" placeholder="Başlık 2" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureDesc2" placeholder="Açıklama 2" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
+            </div>
+            <div>
+              <input type="text" id="mainFeatureTitle3" placeholder="Başlık 3" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureDesc3" placeholder="Açıklama 3" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
+            </div>
+          </div>
+
+          <!-- Maddeler -->
+          <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0;">
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 15px; font-size: 1.6rem;">
+              <ion-icon name="list-outline" style="vertical-align: middle; color: #f59e0b;"></ion-icon> Liste Maddeleri
+            </label>
+            
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <input type="text" id="mainFeature1" placeholder="Madde 1 (Örn: Sertifikalı ve Lisanslı)" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeature2" placeholder="Madde 2" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeature3" placeholder="Madde 3" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeature4" placeholder="Madde 4" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-save" onclick="saveMainAbout()" style="width: 100%; margin-top: 20px; padding: 15px; font-size: 1.6rem; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #10b981;">
+          <ion-icon name="checkmark-circle-outline" style="font-size: 2rem;"></ion-icon> İçeriği Kaydet
+        </button>
+      </section>
+
+      <!-- 4. Hizmetler -->
+      <section id="services-section" class="section-card" style="background: #ffffff; border-radius: 12px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
+          <h3 style="margin: 0; color: #1e293b; font-size: 2.2rem; display: flex; align-items: center; gap: 10px;">
+            <ion-icon name="medkit-outline" style="color: #3b82f6;"></ion-icon> Hizmet Yönetimi
+          </h3>
+          <button class="btn-save" onclick="document.getElementById('serviceSelect').value=''; loadServiceDetails('');" style="background: #10b981; margin: 0; padding: 10px 20px; font-size: 1.4rem; border-radius: 8px; display: flex; align-items: center; gap: 5px;">
+            <ion-icon name="add-circle-outline"></ion-icon> Yeni Hizmet Ekle
+          </button>
+        </div>
+        
+        <div class="form-group" style="margin-bottom: 30px; background: #f8fafc; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0;">
+          <label style="color: #475569; font-weight: 600; margin-bottom: 10px; display: block; font-size: 1.5rem;">Düzenlemek İçin Hizmet Seçin:</label>
+          <div style="position: relative;">
+            <select id="serviceSelect" onchange="loadServiceDetails(this.value)" style="width: 100%; padding: 14px 20px; border-radius: 8px; border: 1px solid #cbd5e1; background-color: #ffffff; font-size: 1.5rem; color: #334155; appearance: none; cursor: pointer; transition: border-color 0.3s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+              <option value="">-- Yeni Form Aç (Boş) --</option>
+            </select>
+            <ion-icon name="chevron-down-outline" style="position: absolute; right: 15px; top: 50%; transform: translateY(-50%); font-size: 2rem; color: #94a3b8; pointer-events: none;"></ion-icon>
+          </div>
+        </div>
+        <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0;">
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Hizmet Başlığı</label>
+            <input type="text" id="serviceTitle" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Örn: Bireysel Terapi" />
+          </div>
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Açıklama</label>
+            <textarea id="serviceDesc" rows="4" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem; resize: vertical;" placeholder="Hizmet detaylarını buraya girin..."></textarea>
+          </div>
+          <div style="display: flex; gap: 20px; align-items: flex-start; margin-bottom: 20px;">
+            <div class="form-group" style="flex: 1; margin: 0;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Fiyat (₺)</label>
+              <div style="position: relative;">
+                <span style="position: absolute; left: 15px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; color: #64748b;">₺</span>
+                <input type="number" id="servicePrice" style="width: 100%; padding: 12px 15px 12px 35px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="0" />
+              </div>
+            </div>
+            <div class="form-group" style="flex: 1; margin: 0;">
+              <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Hizmet Görseli</label>
+              <input type="file" id="serviceImage" accept="image/*" style="width: 100%; padding: 9px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.4rem; background: #fff;" />
+            </div>
+          </div>
+          <div id="service_image_preview_container" style="margin-bottom: 20px;">
+            <img id="service_image_preview" style="max-width: 150px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: none;" src="">
+          </div>
+          <div style="display: flex; gap: 15px; margin-top: 30px;">
+            <button class="btn-save" onclick="saveService()" style="flex: 1; margin: 0; padding: 15px; font-size: 1.6rem; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #3b82f6;">
+              <ion-icon name="save-outline" style="font-size: 2rem;"></ion-icon> Hizmeti Kaydet
+            </button>
+            <button class="btn-delete" id="deleteServiceBtn" onclick="deleteService()" style="display: none; flex: 1; margin: 0; padding: 15px; font-size: 1.6rem; border-radius: 8px; background: #ef4444; color: white; align-items: center; justify-content: center; gap: 8px;">
+              <ion-icon name="trash-outline" style="font-size: 2rem;"></ion-icon> Sil
+            </button>
+          </div>
+        </div>
+      </section>
+
     </main>
 
-    <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
-    <script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+    <script
+      type="module"
+      src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"
+    ></script>
+    <script
+      nomodule
+      src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"
+    ></script>
 
     <script>
       const token = localStorage.getItem("token");
-      if (!token || localStorage.getItem("role") !== "superadmin") { window.location.href = "login.html"; }
+      if (!token || localStorage.getItem("role") !== "superadmin") {
+        window.location.href = "login.html";
+      }
+
+      function toggleMobileMenu() {
+        const sidebar = document.getElementById("sidebar");
+        const overlay = document.getElementById("mobile-overlay");
+        sidebar.classList.toggle("active");
+        overlay.classList.toggle("active");
+      }
 
       function showSection(sectionId, el) {
-        document.querySelectorAll('.section-card').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('.sidebar-menu li').forEach(l => l.classList.remove('active'));
-        document.getElementById(sectionId).classList.add('active');
-        el.classList.add('active');
-        document.getElementById('section-title').textContent = el.textContent.trim();
-        if(sectionId === 'dashboard-section') loadSuperDashboard();
-        if(sectionId === 'clinics-section') loadClinics();
-        if(sectionId === 'site-settings-section' || sectionId === 'site-content-section') loadMainSiteData();
-        if(sectionId === 'appointments-section') loadAppointments();
+        document
+          .querySelectorAll(".section-card")
+          .forEach((s) => s.classList.remove("active"));
+        document
+          .querySelectorAll(".sidebar-menu li")
+          .forEach((l) => l.classList.remove("active"));
+        document.getElementById(sectionId).classList.add("active");
+        el.classList.add("active");
+        document.getElementById("section-title").textContent =
+          el.textContent.trim();
+
+        if (window.innerWidth <= 768) {
+          const sidebar = document.getElementById("sidebar");
+          if (sidebar.classList.contains("active")) {
+            toggleMobileMenu();
+          }
+        }
+
+        if (sectionId === "dashboard-section") loadSuperDashboard();
+        if (sectionId === "clinics-section") loadClinics();
+        if (sectionId === "requests-section") loadRequests();
+        if (
+          sectionId === "site-settings-section" ||
+          sectionId === "site-content-section"
+        )
+          loadMainSiteData();
       }
 
       // --- YENİ DOKTOR SİTESİ EKLEME MODAL ---
       async function showAddClinicModal() {
         const { value: formValues } = await Swal.fire({
-          title: 'Yeni Doktor Sitesi Oluştur',
+          title: "Yeni Doktor Sitesi Oluştur",
           html:
-            '<style>.modern-swal-group { margin-bottom: 20px; text-align: left; } .modern-swal-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #444; font-size: 1.4rem; } .modern-swal-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.4rem; box-sizing: border-box; background-color: #f9f9f9; } .swal-section-title { font-size: 1.6rem; font-weight: 700; color: var(--ming); margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #eee; margin-top: 25px; text-align: left; }</style>' +
+            "<style>.modern-swal-group { margin-bottom: 20px; text-align: left; } .modern-swal-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #444; font-size: 1.4rem; } .modern-swal-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.4rem; box-sizing: border-box; background-color: #f9f9f9; } .swal-section-title { font-size: 1.6rem; font-weight: 700; color: var(--ming); margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #eee; margin-top: 25px; text-align: left; }</style>" +
             '<div style="max-height: 60vh; overflow-y: auto; padding: 0 10px;">' +
             '  <div class="swal-section-title" style="margin-top: 0;">Kişisel Bilgiler</div>' +
             '  <div class="modern-swal-group"><label>Doktor Ad Soyad *</label><input id="swal-name" class="modern-swal-input"></div>' +
@@ -427,42 +975,80 @@
             '  <div class="modern-swal-group"><label>Şifre *</label><input id="swal-password" type="password" class="modern-swal-input"></div>' +
             '  <div class="swal-section-title">Web Sitesi</div>' +
             '  <div class="modern-swal-group"><label>Subdomain *</label><input id="swal-subdomain" class="modern-swal-input"></div>' +
-            '</div>',
-          focusConfirm: false, width: '600px', showCancelButton: true, confirmButtonText: 'Sistemi Kur',
+            "</div>",
+          focusConfirm: false,
+          width: "600px",
+          showCancelButton: true,
+          confirmButtonText: "Sistemi Kur",
           preConfirm: () => {
-            const name = document.getElementById('swal-name').value;
-            const email = document.getElementById('swal-email').value;
-            const password = document.getElementById('swal-password').value;
-            const subdomain = document.getElementById('swal-subdomain').value;
-            if(!name || !email || !password || !subdomain) { Swal.showValidationMessage('Zorunlu alanları doldurun!'); return false; }
-            return { name, title: document.getElementById('swal-title').value, email, password, subdomain };
-          }
+            const name = document.getElementById("swal-name").value;
+            const email = document.getElementById("swal-email").value;
+            const password = document.getElementById("swal-password").value;
+            const subdomain = document.getElementById("swal-subdomain").value;
+            if (!name || !email || !password || !subdomain) {
+              Swal.showValidationMessage("Zorunlu alanları doldurun!");
+              return false;
+            }
+            return {
+              name,
+              title: document.getElementById("swal-title").value,
+              email,
+              password,
+              subdomain,
+            };
+          },
         });
 
         if (formValues) {
-          Swal.fire({ title: 'Kuruluyor...', didOpen: () => Swal.showLoading() });
-          const res = await fetch("/api/super-admin/clinics", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(formValues) });
-          if(res.ok) { Swal.fire("Başarılı!", "Sistem kuruldu.", "success"); loadClinics(); }
-          else { Swal.fire("Hata", (await res.json()).error, "error"); }
+          Swal.fire({
+            title: "Kuruluyor...",
+            didOpen: () => Swal.showLoading(),
+          });
+          const res = await fetch("/api/super-admin/clinics", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(formValues),
+          });
+          if (res.ok) {
+            Swal.fire("Başarılı!", "Sistem kuruldu.", "success");
+            loadClinics();
+          } else {
+            Swal.fire("Hata", (await res.json()).error, "error");
+          }
         }
       }
 
       async function loadSuperDashboard() {
         try {
-          const res = await fetch("/api/super-admin/dashboard-stats", { headers: { Authorization: `Bearer ${token}` }});
+          const res = await fetch("/api/super-admin/dashboard-stats", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           const data = await res.json();
 
-          if(data.error) return console.error(data.error);
+          if (data.error) return console.error(data.error);
 
-          document.getElementById("super-total-clinics").textContent = data.totalClinics;
-          document.getElementById("super-monthly-revenue").textContent = parseFloat(data.overallStats.monthly_revenue || 0).toLocaleString('tr-TR') + " ₺";
-          document.getElementById("super-monthly-apps").textContent = data.overallStats.monthly_apps || 0;
+          document.getElementById("super-total-clinics").textContent =
+            data.totalClinics;
+          document.getElementById("super-monthly-revenue").textContent =
+            parseFloat(data.overallStats.monthly_revenue || 0).toLocaleString(
+              "tr-TR",
+            ) + " ₺";
+          document.getElementById("super-monthly-apps").textContent =
+            data.overallStats.monthly_apps || 0;
 
-          const tableBody = document.getElementById("super-clinic-performance-table");
-          if(data.clinicStats.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">Henüz bir doktor sitesi kurulmamış.</td></tr>';
+          const tableBody = document.getElementById(
+            "super-clinic-performance-table",
+          );
+          if (data.clinicStats.length === 0) {
+            tableBody.innerHTML =
+              '<tr><td colspan="6" style="text-align: center; padding: 30px; color: #64748b;">Henüz bir doktor sitesi kurulmamış.</td></tr>';
           } else {
-            tableBody.innerHTML = data.clinicStats.map(c => `
+            tableBody.innerHTML = data.clinicStats
+              .map(
+                (c) => `
               <tr>
                 <td>
                   <div style="display: flex; align-items: center; gap: 12px;">
@@ -481,42 +1067,148 @@
                 <td style="text-align:center;">
                   <span style="background: #eef2ff; padding: 4px 10px; border-radius: 20px; font-weight: 600; font-size: 1.3rem; color: var(--primary);">${c.total_appointments}</span>
                 </td>
-                <td style="color: #4f46e5; font-weight: 700;">${parseFloat(c.monthly_revenue || 0).toLocaleString('tr-TR')} ₺</td>
-                <td style="color: #10b981; font-weight: 600;">${parseFloat(c.weekly_revenue || 0).toLocaleString('tr-TR')} ₺</td>
-                <td style="color: #f59e0b; font-weight: 600;">${parseFloat(c.daily_revenue || 0).toLocaleString('tr-TR')} ₺</td>
+                <td style="color: #4f46e5; font-weight: 700;">${parseFloat(c.monthly_revenue || 0).toLocaleString("tr-TR")} ₺</td>
+                <td style="color: #10b981; font-weight: 600;">${parseFloat(c.weekly_revenue || 0).toLocaleString("tr-TR")} ₺</td>
+                <td style="color: #f59e0b; font-weight: 600;">${parseFloat(c.daily_revenue || 0).toLocaleString("tr-TR")} ₺</td>
               </tr>
-            `).join("");
+            `,
+              )
+              .join("");
           }
         } catch (err) {
           console.error("Dashboard Load Error:", err);
         }
       }
+      async function loadRequests() {
+        try {
+          const res = await fetch("/api/super-admin/clinic-requests", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
+          const list = document.getElementById("requests-list");
+          
+          if (data.length === 0) {
+            list.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 30px; color: #64748b;">Bekleyen başvuru bulunmuyor.</td></tr>';
+            return;
+          }
+
+          list.innerHTML = data.map(req => `
+            <tr>
+              <td>
+                <div style="font-weight: 600; color: var(--dark);">${req.doctor_name}</div>
+                <div style="font-size: 1.3rem; color: #64748b;">${req.doctor_title || ''}</div>
+              </td>
+              <td>
+                <div>${req.email}</div>
+                <div style="font-size: 1.3rem; color: #64748b;">${req.phone || '-'}</div>
+              </td>
+              <td><span style="background: #eef2ff; color: #4f46e5; padding: 4px 10px; border-radius: 6px; font-weight: 600;">${req.subdomain}</span></td>
+              <td>${new Date(req.created_at).toLocaleDateString('tr-TR')}</td>
+              <td style="text-align: center;">
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                  <button class="btn-save" onclick="approveRequest(${req.id})" style="background: #10b981; padding: 8px 15px; font-size: 1.2rem;">Onayla</button>
+                  <button class="btn-save" onclick="rejectRequest(${req.id})" style="background: #ef4444; padding: 8px 15px; font-size: 1.2rem;">Reddet</button>
+                </div>
+              </td>
+            </tr>
+          `).join('');
+        } catch (err) {
+          console.error("loadRequests Hatası:", err);
+        }
+      }
+
+      window.approveRequest = async function(id) {
+        const result = await Swal.fire({
+          title: 'Emin misiniz?',
+          text: "Bu başvuru onaylanacak ve doktor sitesi otomatik olarak kurulacaktır.",
+          icon: 'question',
+          showCancelButton: true,
+          confirmButtonText: 'Evet, Onayla',
+          cancelButtonText: 'İptal'
+        });
+
+        if (result.isConfirmed) {
+          Swal.fire({ title: 'Kuruluyor...', didOpen: () => Swal.showLoading() });
+          try {
+            const res = await fetch(`/api/super-admin/approve-request/${id}`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+              Swal.fire('Başarılı!', 'Doktor sitesi kuruldu.', 'success');
+              loadRequests();
+            } else {
+              const data = await res.json();
+              Swal.fire('Hata', data.error || 'Onaylama başarısız.', 'error');
+            }
+          } catch (err) {
+            Swal.fire('Hata', 'Sunucuya bağlanılamadı.', 'error');
+          }
+        }
+      }
+
+      window.rejectRequest = async function(id) {
+        const result = await Swal.fire({
+          title: 'Reddetmek istediğinize emin misiniz?',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#ef4444',
+          confirmButtonText: 'Evet, Reddet',
+          cancelButtonText: 'İptal'
+        });
+
+        if (result.isConfirmed) {
+          try {
+            const res = await fetch(`/api/super-admin/reject-request/${id}`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.ok) {
+              Swal.fire('Reddedildi', 'Başvuru reddedildi.', 'success');
+              loadRequests();
+            }
+          } catch (err) {
+            Swal.fire('Hata', 'İşlem başarısız.', 'error');
+          }
+        }
+      }
+
       let allClinics = [];
 
       async function loadClinics() {
         try {
-          const res = await fetch("/api/super-admin/clinics", { headers: { Authorization: `Bearer ${token}` }});
+          const res = await fetch("/api/super-admin/clinics", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           allClinics = await res.json();
-          
+
           if (!Array.isArray(allClinics)) {
             console.error("Clinics API Hatası:", allClinics);
             if (allClinics.error) {
-               alert("Yetki Hatası: " + allClinics.error);
-               if (res.status === 401 || res.status === 403) logout();
+              alert("Yetki Hatası: " + allClinics.error);
+              if (res.status === 401 || res.status === 403) logout();
             }
             return;
           }
 
           const hostname = window.location.hostname;
           let mainDomain = window.location.host;
-          if (hostname === 'localhost' || hostname.includes('.localhost')) mainDomain = 'localhost' + (window.location.port ? ':' + window.location.port : '');
-          else mainDomain = hostname.split('.').slice(-2).join('.') + (window.location.port ? ':' + window.location.port : '');
+          if (hostname === "localhost" || hostname.includes(".localhost"))
+            mainDomain =
+              "localhost" +
+              (window.location.port ? ":" + window.location.port : "");
+          else
+            mainDomain =
+              hostname.split(".").slice(-2).join(".") +
+              (window.location.port ? ":" + window.location.port : "");
 
-          document.getElementById("clinics-list").innerHTML = allClinics.filter(c => c.id !== 1).map(c => {
-            const safeName = (c.name || '').replace(/'/g, "\\'");
-            return `
+          document.getElementById("clinics-list").innerHTML = allClinics
+            .filter((c) => c.id !== 1)
+            .map((c) => {
+              const safeName = (c.name || "").replace(/'/g, "\\'");
+              return `
             <div class="modern-card">
-              <div class="card-header"><div class="card-icon"><ion-icon name="globe-outline"></ion-icon></div><h4 class="card-title">${c.name || 'İsimsiz Klinik'}</h4></div>
+              <div class="card-header"><div class="card-icon"><ion-icon name="globe-outline"></ion-icon></div><h4 class="card-title">${c.name || "İsimsiz Klinik"}</h4></div>
               <div class="card-body">
                 <div class="info-row"><span class="info-label">Web Sitesi:</span><a href="${window.location.protocol}//${c.subdomain}.${mainDomain}/index.html" class="domain-link" target="_blank">${c.subdomain}.${mainDomain}</a></div>
               </div>
@@ -527,102 +1219,121 @@
               </div>
             </div>
             `;
-          }).join("");
+            })
+            .join("");
         } catch (err) {
           console.error("loadClinics Hatası:", err);
         }
       }
 
-      // --- RANDEVULAR ---
-      async function loadAppointments() {
-        const res = await fetch("/api/appointments", { headers: { Authorization: `Bearer ${token}` }});
-        const data = await res.json();
-        document.getElementById("appointments-list").innerHTML = data.map(app => {
-          const dateStr = new Date(app.appointment_date).toLocaleString('tr-TR');
-          let statusColor = "#856404"; let statusBg = "#fff3cd";
-          if (app.status === "Tamamlandı") { statusColor = "#155724"; statusBg = "#d4edda"; }
-          else if (app.status === "Katılmadı" || app.status === "İptal Edildi") { statusColor = "#721c24"; statusBg = "#f8d7da"; }
-
-          return `<tr>
-            <td>${dateStr}</td><td>${app.patient_name}</td>
-            <td style="font-weight:600; color:var(--verdigris);">${app.price ? parseFloat(app.price).toFixed(2) + ' ₺' : '-'}</td>
-            <td>${app.service_name || '-'}</td>
-            <td><span style="padding: 4px 10px; border-radius: 20px; font-size: 1.1rem; background: ${statusBg}; color: ${statusColor};">${app.status || 'Bekliyor'}</span></td>
-            <td style="text-align: center;">
-              <div class="dropdown-menu-container">
-                <button class="dots-btn" onclick="toggleDropdown(event, 'drop-app-${app.id}')"><ion-icon name="ellipsis-vertical-outline"></ion-icon></button>
-                <div id="drop-app-${app.id}" class="action-dropdown">
-                  ${app.status === 'Bekliyor' ? `
-                    <button class="dropdown-action-btn dropdown-complete" onclick="updateAppStatus(${app.id}, 'Tamamlandı')"><ion-icon name="checkmark-circle-outline"></ion-icon> Tamamlandı</button>
-                    <button class="dropdown-action-btn dropdown-noshow" onclick="updateAppStatus(${app.id}, 'Katılmadı')"><ion-icon name="close-circle-outline"></ion-icon> Katılmadı</button>
-                  ` : ''}
-                  <button class="dropdown-action-btn dropdown-delete" onclick="deleteAppointment(${app.id})"><ion-icon name="trash-outline"></ion-icon> Sil</button>
-                </div>
-              </div>
-            </td>
-          </tr>`;
-        }).join("");
-      }
-
       // --- DOKTOR SİTESİ GÜNCELLEME MODAL ---
-      window.editClinicModal = async function(clinicId) {
-        const clinic = allClinics.find(c => c.id === clinicId);
+      window.editClinicModal = async function (clinicId) {
+        const clinic = allClinics.find((c) => c.id === clinicId);
         if (!clinic) return;
 
         const { value: formValues } = await Swal.fire({
-          title: 'Doktor Sitesini Güncelle',
+          title: "Doktor Sitesini Güncelle",
           html:
-            '<style>.modern-swal-group { margin-bottom: 20px; text-align: left; } .modern-swal-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #444; font-size: 1.4rem; } .modern-swal-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.4rem; box-sizing: border-box; background-color: #f9f9f9; } .swal-section-title { font-size: 1.6rem; font-weight: 700; color: var(--ming); margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #eee; margin-top: 25px; text-align: left; }</style>' +
+            "<style>.modern-swal-group { margin-bottom: 20px; text-align: left; } .modern-swal-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #444; font-size: 1.4rem; } .modern-swal-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.4rem; box-sizing: border-box; background-color: #f9f9f9; } .swal-section-title { font-size: 1.6rem; font-weight: 700; color: var(--ming); margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #eee; margin-top: 25px; text-align: left; }</style>" +
             '<div style="max-height: 60vh; overflow-y: auto; padding: 0 10px;">' +
             '  <div class="swal-section-title" style="margin-top: 0;">Kişisel Bilgiler</div>' +
-            '  <div class="modern-swal-group"><label>Doktor Ad Soyad *</label><input id="edit-name" class="modern-swal-input" value="' + (clinic.name || '') + '"></div>' +
-            '  <div class="modern-swal-group"><label>Ünvan</label><input id="edit-title" class="modern-swal-input" value="' + (clinic.title || '') + '"></div>' +
+            '  <div class="modern-swal-group"><label>Doktor Ad Soyad *</label><input id="edit-name" class="modern-swal-input" value="' +
+            (clinic.name || "") +
+            '"></div>' +
+            '  <div class="modern-swal-group"><label>Ünvan</label><input id="edit-title" class="modern-swal-input" value="' +
+            (clinic.title || "") +
+            '"></div>' +
             '  <div class="swal-section-title">Web Sitesi Bilgileri</div>' +
-            '  <div class="modern-swal-group"><label>Subdomain (Site Linki) *</label><input id="edit-subdomain" class="modern-swal-input" value="' + (clinic.subdomain || '') + '"></div>' +
+            '  <div class="modern-swal-group"><label>Subdomain (Site Linki) *</label><input id="edit-subdomain" class="modern-swal-input" value="' +
+            (clinic.subdomain || "") +
+            '"></div>' +
             '  <div class="swal-section-title">Sosyal Medya Linkleri (Opsiyonel)</div>' +
-            '  <div class="modern-swal-group"><label><ion-icon name="logo-instagram"></ion-icon> Instagram</label><input id="edit-instagram" class="modern-swal-input" value="' + (clinic.instagram || '') + '"></div>' +
-            '  <div class="modern-swal-group"><label><ion-icon name="logo-twitter"></ion-icon> Twitter</label><input id="edit-twitter" class="modern-swal-input" value="' + (clinic.twitter || '') + '"></div>' +
-            '  <div class="modern-swal-group"><label><ion-icon name="logo-facebook"></ion-icon> Facebook</label><input id="edit-facebook" class="modern-swal-input" value="' + (clinic.facebook || '') + '"></div>' +
-            '  <div class="modern-swal-group"><label><ion-icon name="logo-linkedin"></ion-icon> LinkedIn</label><input id="edit-linkedin" class="modern-swal-input" value="' + (clinic.linkedin || '') + '"></div>' +
-            '</div>',
-          focusConfirm: false, width: '600px', showCancelButton: true, confirmButtonText: 'Güncelle',
+            '  <div class="modern-swal-group"><label><ion-icon name="logo-instagram"></ion-icon> Instagram</label><input id="edit-instagram" class="modern-swal-input" value="' +
+            (clinic.instagram || "") +
+            '"></div>' +
+            '  <div class="modern-swal-group"><label><ion-icon name="logo-twitter"></ion-icon> Twitter</label><input id="edit-twitter" class="modern-swal-input" value="' +
+            (clinic.twitter || "") +
+            '"></div>' +
+            '  <div class="modern-swal-group"><label><ion-icon name="logo-facebook"></ion-icon> Facebook</label><input id="edit-facebook" class="modern-swal-input" value="' +
+            (clinic.facebook || "") +
+            '"></div>' +
+            '  <div class="modern-swal-group"><label><ion-icon name="logo-linkedin"></ion-icon> LinkedIn</label><input id="edit-linkedin" class="modern-swal-input" value="' +
+            (clinic.linkedin || "") +
+            '"></div>' +
+            "</div>",
+          focusConfirm: false,
+          width: "600px",
+          showCancelButton: true,
+          confirmButtonText: "Güncelle",
           preConfirm: () => {
-            const name = document.getElementById('edit-name').value;
-            const title = document.getElementById('edit-title').value;
-            const subdomain = document.getElementById('edit-subdomain').value;
-            const instagram = document.getElementById('edit-instagram').value;
-            const twitter = document.getElementById('edit-twitter').value;
-            const facebook = document.getElementById('edit-facebook').value;
-            const linkedin = document.getElementById('edit-linkedin').value;
+            const name = document.getElementById("edit-name").value;
+            const title = document.getElementById("edit-title").value;
+            const subdomain = document.getElementById("edit-subdomain").value;
+            const instagram = document.getElementById("edit-instagram").value;
+            const twitter = document.getElementById("edit-twitter").value;
+            const facebook = document.getElementById("edit-facebook").value;
+            const linkedin = document.getElementById("edit-linkedin").value;
 
-            if(!name || !subdomain) { Swal.showValidationMessage('Ad ve Subdomain zorunludur!'); return false; }
-            return { name, title, subdomain, instagram, twitter, facebook, linkedin };
-          }
+            if (!name || !subdomain) {
+              Swal.showValidationMessage("Ad ve Subdomain zorunludur!");
+              return false;
+            }
+            return {
+              name,
+              title,
+              subdomain,
+              instagram,
+              twitter,
+              facebook,
+              linkedin,
+            };
+          },
         });
 
         if (formValues) {
-          Swal.fire({ title: 'Güncelleniyor...', didOpen: () => Swal.showLoading() });
+          Swal.fire({
+            title: "Güncelleniyor...",
+            didOpen: () => Swal.showLoading(),
+          });
           try {
             const res = await fetch(`/api/super-admin/clinics/${clinic.id}`, {
-              method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(formValues)
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify(formValues),
             });
-            if(res.ok) { Swal.fire("Başarılı!", "Doktor sitesi güncellendi.", "success"); loadClinics(); }
-            else { Swal.fire("Hata", (await res.json()).error, "error"); }
-          } catch (e) { Swal.fire("Hata", "Sunucuya bağlanılamadı.", "error"); }
+            if (res.ok) {
+              Swal.fire("Başarılı!", "Doktor sitesi güncellendi.", "success");
+              loadClinics();
+            } else {
+              Swal.fire("Hata", (await res.json()).error, "error");
+            }
+          } catch (e) {
+            Swal.fire("Hata", "Sunucuya bağlanılamadı.", "error");
+          }
         }
-      }
+      };
 
-      window.manageAdmins = async function(clinicId, clinicName) {
-        const res = await fetch(`/api/super-admin/clinics/${clinicId}/admins`, { headers: { Authorization: `Bearer ${token}` }});
+      window.manageAdmins = async function (clinicId, clinicName) {
+        const res = await fetch(`/api/super-admin/clinics/${clinicId}/admins`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         const admins = await res.json();
-        
+
         let html = `
           <div style="text-align: left; max-height: 300px; overflow-y: auto; padding: 10px;">
             <ul style="list-style: none; padding: 0; margin: 0;">
-              ${admins.length === 0 ? '<li style="font-size:1.4rem; color:#888; text-align: center; padding: 20px;">Henüz yönetici yok.</li>' : admins.map(a => `
+              ${
+                admins.length === 0
+                  ? '<li style="font-size:1.4rem; color:#888; text-align: center; padding: 20px;">Henüz yönetici yok.</li>'
+                  : admins
+                      .map(
+                        (a) => `
                 <li style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid #eee; font-size:1.4rem; background: #fff; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);">
                   <div>
-                    <strong style="color: var(--midnight-green); font-size: 2.2rem;">${a.name || 'İsimsiz'}</strong> <br>
+                    <strong style="color: var(--midnight-green); font-size: 2.2rem;">${a.name || "İsimsiz"}</strong> <br>
                     <span style="font-size:1.2rem; color:#666;">
                       <ion-icon name="mail-outline" style="vertical-align: middle;"></ion-icon> ${a.email}
                     </span>
@@ -631,7 +1342,10 @@
                     <ion-icon name="trash-outline"></ion-icon> Sil
                   </button>
                 </li>
-              `).join("")}
+              `,
+                      )
+                      .join("")
+              }
             </ul>
           </div>
           <button onclick="addAdminModal(${clinicId}, '${clinicName.replace(/'/g, "\\'")}')" class="btn-save" style="width: 100%; margin-top: 15px; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 1.4rem; padding: 15px;">
@@ -640,113 +1354,188 @@
         `;
 
         Swal.fire({
-          title: clinicName + ' Yöneticileri',
+          title: clinicName + " Yöneticileri",
           html: html,
           showConfirmButton: false,
           showCloseButton: true,
-          width: '550px',
-          background: '#f8f9fa',
-          customClass: { title: 'swal2-title-modern', popup: 'swal2-popup-modern' }
+          width: "550px",
+          background: "#f8f9fa",
+          customClass: {
+            title: "swal2-title-modern",
+            popup: "swal2-popup-modern",
+          },
         });
-      }
+      };
 
-      window.addAdminModal = async function(clinicId, clinicName) {
+      window.addAdminModal = async function (clinicId, clinicName) {
         const { value: v } = await Swal.fire({
-          title: 'Yeni Yönetici Ekle',
+          title: "Yeni Yönetici Ekle",
           html:
-            '<style>' +
-            '  .modern-swal-group { margin-bottom: 20px; text-align: left; }' +
-            '  .modern-swal-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #444; font-size: 1.4rem; }' +
-            '  .modern-swal-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.4rem; transition: border-color 0.3s; box-sizing: border-box; background-color: #f9f9f9; }' +
-            '  .modern-swal-input:focus { border-color: var(--verdigris); background-color: #fff; outline: none; box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.1); }' +
-            '</style>' +
+            "<style>" +
+            "  .modern-swal-group { margin-bottom: 20px; text-align: left; }" +
+            "  .modern-swal-group label { display: block; font-weight: 600; margin-bottom: 6px; color: #444; font-size: 1.4rem; }" +
+            "  .modern-swal-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.4rem; transition: border-color 0.3s; box-sizing: border-box; background-color: #f9f9f9; }" +
+            "  .modern-swal-input:focus { border-color: var(--verdigris); background-color: #fff; outline: none; box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.1); }" +
+            "</style>" +
             '<div style="padding: 10px;">' +
             '  <div class="modern-swal-group">' +
             '    <label>Ad Soyad <span style="color:red">*</span></label>' +
             '    <input id="a-name" class="modern-swal-input" placeholder="Örn: Mehmet Yılmaz">' +
-            '  </div>' +
+            "  </div>" +
             '  <div class="modern-swal-group">' +
             '    <label>E-posta (Giriş için) <span style="color:red">*</span></label>' +
             '    <input id="a-email" type="email" class="modern-swal-input" placeholder="admin@doktor.com">' +
-            '  </div>' +
+            "  </div>" +
             '  <div class="modern-swal-group">' +
             '    <label>Şifre <span style="color:red">*</span></label>' +
             '    <input id="a-pass" type="password" class="modern-swal-input" placeholder="******">' +
-            '  </div>' +
-            '</div>',
+            "  </div>" +
+            "</div>",
           focusConfirm: false,
-          width: '500px',
+          width: "500px",
           showCancelButton: true,
-          confirmButtonText: 'Kaydet',
-          cancelButtonText: 'İptal',
-          confirmButtonColor: 'var(--verdigris)',
-          cancelButtonColor: '#888',
-          customClass: { title: 'swal2-title-modern', popup: 'swal2-popup-modern' },
+          confirmButtonText: "Kaydet",
+          cancelButtonText: "İptal",
+          confirmButtonColor: "var(--verdigris)",
+          cancelButtonColor: "#888",
+          customClass: {
+            title: "swal2-title-modern",
+            popup: "swal2-popup-modern",
+          },
           preConfirm: () => {
-            const name = document.getElementById('a-name').value;
-            const email = document.getElementById('a-email').value;
-            const password = document.getElementById('a-pass').value;
-            if(!name || !email || !password) {
-              Swal.showValidationMessage('Lütfen tüm alanları doldurun!');
+            const name = document.getElementById("a-name").value;
+            const email = document.getElementById("a-email").value;
+            const password = document.getElementById("a-pass").value;
+            if (!name || !email || !password) {
+              Swal.showValidationMessage("Lütfen tüm alanları doldurun!");
               return false;
             }
             return { name, email, password };
-          }
+          },
         });
-        
-        if(v) {
-          Swal.fire({ title: 'Ekleniyor...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-          const res = await fetch(`/api/super-admin/clinics/${clinicId}/admins`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(v) });
-          if(res.ok) {
-             Swal.fire("Başarılı!", "Yeni yönetici eklendi.", "success").then(() => manageAdmins(clinicId, clinicName));
+
+        if (v) {
+          Swal.fire({
+            title: "Ekleniyor...",
+            allowOutsideClick: false,
+            didOpen: () => Swal.showLoading(),
+          });
+          const res = await fetch(
+            `/api/super-admin/clinics/${clinicId}/admins`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify(v),
+            },
+          );
+          if (res.ok) {
+            Swal.fire("Başarılı!", "Yeni yönetici eklendi.", "success").then(
+              () => manageAdmins(clinicId, clinicName),
+            );
           } else {
-             const err = await res.json();
-             Swal.fire("Hata", err.error || "Eklenemedi.", "error");
+            const err = await res.json();
+            Swal.fire("Hata", err.error || "Eklenemedi.", "error");
           }
         }
-      }
+      };
 
-      window.deleteClinic = async function(id) {
-        if(confirm("Bu kliniği ve tüm verilerini silmek istediğinize emin misiniz?")) {
-          await fetch(`/api/super-admin/clinics/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` }});
+      window.deleteClinic = async function (id) {
+        if (
+          confirm(
+            "Bu kliniği ve tüm verilerini silmek istediğinize emin misiniz?",
+          )
+        ) {
+          await fetch(`/api/super-admin/clinics/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
           loadClinics();
         }
-      }
+      };
 
-      window.deleteAdmin = async function(aid, cid, cname) {
-        await fetch(`/api/super-admin/admins/${aid}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` }});
+      window.deleteAdmin = async function (aid, cid, cname) {
+        await fetch(`/api/super-admin/admins/${aid}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
         manageAdmins(cid, cname);
-      }
+      };
 
-      window.toggleDropdown = function(event, id) {
+      window.toggleDropdown = function (event, id) {
         event.stopPropagation();
-        document.querySelectorAll('.action-dropdown.show').forEach(m => { if(m.id !== id) m.classList.remove('show'); });
-        document.getElementById(id).classList.toggle('show');
-      }
+        document.querySelectorAll(".action-dropdown.show").forEach((m) => {
+          if (m.id !== id) m.classList.remove("show");
+        });
+        document.getElementById(id).classList.toggle("show");
+      };
 
-      window.updateAppStatus = async function(id, status) {
-        await fetch(`/api/appointments/${id}/status`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ status }) });
-        loadAppointments();
-      }
-
-      window.deleteAppointment = async function(id) {
-        if(confirm("Silinsin mi?")) { await fetch(`/api/appointments/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }); loadAppointments(); }
-      }
-
-      document.addEventListener('click', () => { document.querySelectorAll('.action-dropdown.show').forEach(m => m.classList.remove('show')); });
+      document.addEventListener("click", () => {
+        document
+          .querySelectorAll(".action-dropdown.show")
+          .forEach((m) => m.classList.remove("show"));
+      });
 
       // --- ANA SİTE AYARLARI VE İÇERİK YÖNETİMİ ---
       async function loadMainSiteData() {
         try {
-          const res = await fetch("/api/site-content", { headers: { Authorization: `Bearer ${token}` }});
+          const res = await fetch("/api/site-content", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           const data = await res.json();
           if (data) {
-            document.getElementById("mainSiteTitle").value = data.site_title || "";
-            document.getElementById("mainWhatsapp").value = data.whatsapp_number || "";
-            document.getElementById("mainAboutTitle").value = data.about_title || "";
-            document.getElementById("mainAboutText").value = data.about_text || "";
-            const aboutImgPreview = document.getElementById("main_about_image_preview");
-            if(data.about_image) {
+            document.getElementById("mainSiteTitle").value =
+              data.site_title || "";
+            document.getElementById("mainWhatsapp").value =
+              data.whatsapp_number || "";
+            document.getElementById("mainContactAddress").value =
+              data.contact_address || "";
+            document.getElementById("mainContactPhone").value =
+              data.contact_phone || "";
+            document.getElementById("mainContactEmail").value =
+              data.contact_email || "";
+            document.getElementById("mainWorkingHours").value =
+              data.working_hours || "";
+
+            const siteLogoPreview = document.getElementById(
+              "main_site_logo_preview",
+            );
+            if (data.site_logo_url) {
+              siteLogoPreview.src = data.site_logo_url;
+              siteLogoPreview.style.display = "block";
+            } else {
+              siteLogoPreview.style.display = "none";
+            }
+
+            document.getElementById("mainAboutTitle").value =
+              data.about_title || "";
+            document.getElementById("mainAboutText").value =
+              data.about_text || "";
+
+            document.getElementById("mainFeatureTitle1").value =
+              data.feature_title1 || "";
+            document.getElementById("mainFeatureDesc1").value =
+              data.feature_desc1 || "";
+            document.getElementById("mainFeatureTitle2").value =
+              data.feature_title2 || "";
+            document.getElementById("mainFeatureDesc2").value =
+              data.feature_desc2 || "";
+            document.getElementById("mainFeatureTitle3").value =
+              data.feature_title3 || "";
+            document.getElementById("mainFeatureDesc3").value =
+              data.feature_desc3 || "";
+
+            document.getElementById("mainFeature1").value = data.feature1 || "";
+            document.getElementById("mainFeature2").value = data.feature2 || "";
+            document.getElementById("mainFeature3").value = data.feature3 || "";
+            document.getElementById("mainFeature4").value = data.feature4 || "";
+
+            const aboutImgPreview = document.getElementById(
+              "main_about_image_preview",
+            );
+            if (data.about_image) {
               aboutImgPreview.src = data.about_image;
               aboutImgPreview.style.display = "block";
             } else {
@@ -761,56 +1550,134 @@
 
       async function saveMainSettings() {
         const formData = new FormData();
-        formData.append("site_title", document.getElementById("mainSiteTitle").value);
-        formData.append("whatsapp_number", document.getElementById("mainWhatsapp").value);
+        formData.append(
+          "site_title",
+          document.getElementById("mainSiteTitle").value,
+        );
+        formData.append(
+          "whatsapp_number",
+          document.getElementById("mainWhatsapp").value,
+        );
+        formData.append(
+          "contact_address",
+          document.getElementById("mainContactAddress").value,
+        );
+        formData.append(
+          "contact_phone",
+          document.getElementById("mainContactPhone").value,
+        );
+        formData.append(
+          "contact_email",
+          document.getElementById("mainContactEmail").value,
+        );
+        formData.append(
+          "working_hours",
+          document.getElementById("mainWorkingHours").value,
+        );
+
+        const logoFile = document.getElementById("mainSiteLogo").files[0];
+        if (logoFile) formData.append("logo", logoFile);
 
         try {
-          const res = await fetch("/api/site-content/settings", { 
-            method: "POST", 
+          const res = await fetch("/api/site-content/settings", {
+            method: "POST",
             headers: { Authorization: `Bearer ${token}` },
-            body: formData
+            body: formData,
           });
           const data = await res.json();
-          if (data.success) Swal.fire("Başarılı!", "Ayarlar kaydedildi.", "success");
+          if (data.success)
+            Swal.fire("Başarılı!", "Ayarlar kaydedildi.", "success");
           else Swal.fire("Hata", data.error || "Bilinmeyen hata", "error");
-        } catch (err) { Swal.fire("Hata", "Sunucu hatası", "error"); }
+        } catch (err) {
+          Swal.fire("Hata", "Sunucu hatası", "error");
+        }
       }
 
       async function saveMainAbout() {
         const formData = new FormData();
-        formData.append("about_title", document.getElementById("mainAboutTitle").value);
-        formData.append("about_text", document.getElementById("mainAboutText").value);
+        formData.append(
+          "about_title",
+          document.getElementById("mainAboutTitle").value,
+        );
+        formData.append(
+          "about_text",
+          document.getElementById("mainAboutText").value,
+        );
+        formData.append(
+          "feature_title1",
+          document.getElementById("mainFeatureTitle1").value,
+        );
+        formData.append(
+          "feature_desc1",
+          document.getElementById("mainFeatureDesc1").value,
+        );
+        formData.append(
+          "feature_title2",
+          document.getElementById("mainFeatureTitle2").value,
+        );
+        formData.append(
+          "feature_desc2",
+          document.getElementById("mainFeatureDesc2").value,
+        );
+        formData.append(
+          "feature_title3",
+          document.getElementById("mainFeatureTitle3").value,
+        );
+        formData.append(
+          "feature_desc3",
+          document.getElementById("mainFeatureDesc3").value,
+        );
+        formData.append(
+          "feature1",
+          document.getElementById("mainFeature1").value,
+        );
+        formData.append(
+          "feature2",
+          document.getElementById("mainFeature2").value,
+        );
+        formData.append(
+          "feature3",
+          document.getElementById("mainFeature3").value,
+        );
+        formData.append(
+          "feature4",
+          document.getElementById("mainFeature4").value,
+        );
         const file = document.getElementById("mainAboutImage").files[0];
         if (file) formData.append("image", file);
         try {
-          const res = await fetch("/api/site-content/about", { 
-            method: "POST", 
+          const res = await fetch("/api/site-content/about", {
+            method: "POST",
             headers: { Authorization: `Bearer ${token}` },
-            body: formData
+            body: formData,
           });
           const data = await res.json();
           if (data.success) {
             Swal.fire("Başarılı!", "Hakkımızda kaydedildi.", "success");
             loadMainSiteData();
-          }
-          else Swal.fire("Hata", data.error || "Bilinmeyen hata", "error");
-        } catch (err) { Swal.fire("Hata", "Sunucu hatası", "error"); }
+          } else Swal.fire("Hata", data.error || "Bilinmeyen hata", "error");
+        } catch (err) {
+          Swal.fire("Hata", "Sunucu hatası", "error");
+        }
       }
 
       async function loadServicesForMain() {
         const select = document.getElementById("serviceSelect");
         if (!select) return;
         try {
-          const res = await fetch("/api/services", { headers: { Authorization: `Bearer ${token}` }});
+          const res = await fetch("/api/services", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           const services = await res.json();
-          select.innerHTML = '<option value="">Yeni Hizmet Ekle</option>';
-          services.forEach(s => {
+          select.innerHTML = '<option value="">-- Yeni Form Aç (Boş) --</option>';          services.forEach((s) => {
             const opt = document.createElement("option");
             opt.value = s.id;
             opt.textContent = s.title;
             select.appendChild(opt);
           });
-        } catch (err) { console.error(err); }
+        } catch (err) {
+          console.error(err);
+        }
       }
 
       async function loadServiceDetails(id) {
@@ -826,19 +1693,23 @@
           return;
         }
         try {
-          const res = await fetch(`/api/services/${id}`, { headers: { Authorization: `Bearer ${token}` }});
+          const res = await fetch(`/api/services/${id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           const s = await res.json();
           document.getElementById("serviceTitle").value = s.title;
           document.getElementById("serviceDesc").value = s.dsc;
           document.getElementById("servicePrice").value = s.price || "";
-          if(s.image_path) {
+          if (s.image_path) {
             imgPreview.src = s.image_path;
             imgPreview.style.display = "block";
           } else {
             imgPreview.style.display = "none";
           }
-          delBtn.style.display = "inline-block";
-        } catch (err) { console.error(err); }
+          delBtn.style.display = "flex";
+        } catch (err) {
+          console.error(err);
+        }
       }
 
       async function saveService() {
@@ -847,9 +1718,10 @@
         const dsc = document.getElementById("serviceDesc").value;
         const price = document.getElementById("servicePrice").value;
         const file = document.getElementById("serviceImage").files[0];
-        
-        if(!title || !dsc) return Swal.fire("Hata", "Başlık ve açıklama girin!", "warning");
-        
+
+        if (!title || !dsc)
+          return Swal.fire("Hata", "Başlık ve açıklama girin!", "warning");
+
         const formData = new FormData();
         formData.append("title", title);
         formData.append("dsc", dsc);
@@ -862,12 +1734,20 @@
           const res = await fetch(url, {
             method: method,
             headers: { Authorization: `Bearer ${token}` },
-            body: formData
+            body: formData,
           });
 
           if (res.ok) {
-            await fetch('/api/translate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({text: title, target: 'en'}) });
-            await fetch('/api/translate', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({text: dsc, target: 'en'}) });
+            await fetch("/api/translate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: title, target: "en" }),
+            });
+            await fetch("/api/translate", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: dsc, target: "en" }),
+            });
 
             Swal.fire("Başarılı!", "Hizmet kaydedildi.", "success");
             loadServicesForMain();
@@ -888,18 +1768,23 @@
         try {
           const res = await fetch(`/api/services/${id}`, {
             method: "DELETE",
-            headers: { Authorization: `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${token}` },
           });
-          if(res.ok) {
-             Swal.fire("Başarılı!", "Hizmet silindi.", "success");
-             loadServicesForMain();
-             loadServiceDetails("");
-             document.getElementById("serviceSelect").value = "";
+          if (res.ok) {
+            Swal.fire("Başarılı!", "Hizmet silindi.", "success");
+            loadServicesForMain();
+            loadServiceDetails("");
+            document.getElementById("serviceSelect").value = "";
           }
-        } catch (err) { Swal.fire("Hata", "Silinemedi", "error"); }
+        } catch (err) {
+          Swal.fire("Hata", "Silinemedi", "error");
+        }
       }
 
-      function logout() { localStorage.clear(); window.location.href = "login.html"; }
+      function logout() {
+        localStorage.clear();
+        window.location.href = "login.html";
+      }
       loadSuperDashboard();
     </script>
   </body>

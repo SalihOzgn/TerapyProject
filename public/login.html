@@ -91,8 +91,16 @@
             </button>
             <div class="form-links">
               <a href="forgot-password.html" title="Şifremi unuttum" data-i18n="login_forgot">Şifremi Unuttum?</a>
-              <span> | </span>
-              <a href="signup.html" title="Yeni hesap oluştur" data-i18n="login_signup">Hesap Oluştur</a>
+              <span id="patientSignupSeparator" style="display: none;"> | </span>
+              <a id="patientSignupLink" href="signup.html" title="Yeni hesap oluştur" data-i18n="login_signup" style="display: none;">Hesap Oluştur</a>
+            </div>
+
+            <div id="doctorSignupSection" style="margin-top: 30px; padding: 20px; border: 1px dashed var(--verdigris); border-radius: 12px; background: rgba(var(--verdigris-rgb), 0.05); text-align: center;">
+              <h4 style="margin-bottom: 10px; color: var(--verdigris); font-weight: 700;">Hizmet Veren Misiniz?</h4>
+              <p style="font-size: 1.3rem; margin-bottom: 15px; color: #666;">Kendi online kliniğinizi kurun ve danışan kabul etmeye başlayın.</p>
+              <a href="doctor-signup.html" class="btn has-before" style="display: inline-flex; width: auto; padding: 10px 20px; margin: 0 auto;">
+                <span class="span">Başvuru Yap</span>
+              </a>
             </div>
           </div>
         </section>
@@ -214,6 +222,9 @@
             <li>
               <a href="#" class="text footer-link" data-i18n="footer_faq">SSS</a>
             </li>
+            <li>
+              <a href="doctor-signup.html" class="text footer-link" data-i18n="footer_doctor_signup">Hizmet Veren Ol</a>
+            </li>
           </ul>
           <div class="footer-list" data-reveal="bottom">
             <p class="headline-sm footer-list-title" data-i18n="footer_subscribe_title">Abone Ol</p>
@@ -306,6 +317,16 @@
           });
 
           const data = await res.json();
+
+          if (res.status === 202 && data.status === "pending") {
+            Swal.fire({
+              icon: 'info',
+              title: 'Başvurunuz Alındı',
+              text: data.message,
+              confirmButtonColor: 'var(--verdigris)'
+            });
+            return;
+          }
 
           if (data.error) {
             Swal.fire({
