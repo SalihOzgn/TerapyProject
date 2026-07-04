@@ -49,6 +49,8 @@ window.loadSiteSettings = async function () {
         if (parentLi) parentLi.style.display = 'none';
       });
 
+      loadPublicReviews();
+
       // Ensure Appointment links ARE VISIBLE on subdomains
       const appointmentLinks = document.querySelectorAll('a[href="appointment.html"], [data-i18n="nav_appointment"]');
       appointmentLinks.forEach(link => {
@@ -352,6 +354,74 @@ window.initAuthUI = function () {
         userDropdown.classList.remove("active");
       }
     });
+  }
+}
+
+async function loadPublicReviews() {
+  const reviewsSection = document.getElementById("client-reviews-section");
+  const reviewsHeader = document.getElementById("clinic-reviews-avg-header");
+  const reviewsList = document.getElementById("clinic-reviews-list");
+
+  if (!reviewsSection || !reviewsList) return;
+
+  try {
+    const res = await fetch("/api/public/reviews");
+    if (!res.ok) throw new Error("Değerlendirmeler getirilemedi.");
+    const reviews = await res.json();
+
+    if (reviews.length === 0) {
+      reviewsSection.style.display = "none";
+      return;
+    }
+
+    const totalRating = reviews.reduce((sum, r) => sum + r.rating, 0);
+    const avgRating = (totalRating / reviews.length).toFixed(1);
+    
+    const fullStars = Math.floor(avgRating);
+    const halfStar = (avgRating % 1) >= 0.5 ? 1 : 0;
+    const emptyStars = 5 - fullStars - halfStar;
+    const starsStr = "★".repeat(fullStars) + (halfStar ? "½" : "") + "☆".repeat(emptyStars);
+
+    if (reviewsHeader) {
+      reviewsHeader.innerHTML = `
+        <div style="display: inline-flex; align-items: center; gap: 10px; background: white; padding: 10px 25px; border-radius: 50px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+          <span style="color: #f59e0b; font-size: 2.2rem; font-weight: bold; letter-spacing: 2px;">${starsStr}</span>
+          <span style="color: #0f172a; font-size: 2rem; font-weight: 800;">${avgRating} / 5</span>
+          <span style="color: #64748b; font-size: 1.4rem; font-weight: 500;">(${reviews.length} Değerlendirme)</span>
+        </div>
+      `;
+    }
+
+    reviewsList.innerHTML = reviews.map(r => {
+      const reviewStars = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
+      const date = new Date(r.created_at).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+      const maskedName = r.patient_name ? r.patient_name.split(' ').map(namePart => {
+        if (namePart.length <= 1) return namePart;
+        return namePart[0] + '*'.repeat(namePart.length - 1);
+      }).join(' ') : 'Gizli Danışan';
+
+      return `
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 16px; padding: 25px; box-shadow: 0 4px 20px rgba(0,0,0,0.02); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s; border-top: 4px solid #4daab1;" class="review-card-item">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+              <span style="color: #f59e0b; font-size: 1.6rem; font-weight: bold; letter-spacing: 1px;">${reviewStars}</span>
+              <span style="color: #94a3b8; font-size: 1.2rem;">${date}</span>
+            </div>
+            <p style="font-size: 1.4rem; line-height: 1.6; color: #334155; font-style: italic; margin-bottom: 15px;">
+              "${r.comment || 'Yorumsuz değerlendirme.'}"
+            </p>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 15px; margin-top: auto;">
+            <span style="font-weight: 700; color: #0f172a; font-size: 1.3rem;">${maskedName}</span>
+            <span style="background: #ecfdf5; color: #047857; padding: 4px 10px; border-radius: 12px; font-size: 1.1rem; font-weight: 600;">${r.service_name || 'Terapi Seansı'}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    reviewsSection.style.display = "block";
+  } catch (err) {
+    console.error("Public reviews render error:", err);
   }
 }
 

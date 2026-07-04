@@ -354,6 +354,48 @@ async function ensureColumnsExist() {
     try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS diploma_no VARCHAR(50);`); } catch(e){}
     try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS document_path TEXT;`); } catch(e){}
 
+    // --- FINANSAL TABLOLAR VE KOLONLAR ---
+    try { await db.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS balance DECIMAL(12, 2) DEFAULT 0.00;`); } catch(e){}
+    try { await db.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS commission_balance DECIMAL(12, 2) DEFAULT 0.00;`); } catch(e){}
+    try { await db.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS commission_rate DECIMAL(5, 2) DEFAULT 5.00;`); } catch(e){}
+
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS transactions (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        appointment_id INTEGER REFERENCES appointments(id) ON DELETE CASCADE,
+        amount DECIMAL(12, 2) NOT NULL,
+        commission DECIMAL(12, 2) NOT NULL,
+        doctor_share DECIMAL(12, 2) NOT NULL,
+        type VARCHAR(50) DEFAULT 'earning',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS withdrawals (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        amount DECIMAL(12, 2) NOT NULL,
+        bank_name VARCHAR(100) NOT NULL,
+        iban VARCHAR(34) NOT NULL,
+        account_holder VARCHAR(100) NOT NULL,
+        status VARCHAR(20) DEFAULT 'pending',
+        requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        processed_at TIMESTAMP
+      );
+    `);
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS reviews (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        appointment_id INTEGER UNIQUE REFERENCES appointments(id) ON DELETE CASCADE,
+        rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+        comment TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
     // --- SÜPER ADMİN TANIMLAMA ---
     // slh.ozgen@gmail.com adresini sistem genelinde Süper Admin yapar.
     await db.query(`
@@ -572,13 +614,96 @@ app.put("/api/appointments/:id/status", authenticateAdmin, async (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
   try {
+    // 1. Mevcut randevu bilgisini al (eski durumu kontrol etmek için)
+    const oldAppRes = await db.query(
+      "SELECT * FROM appointments WHERE id = $1 AND clinic_id = $2",
+      [id, req.clinic_id]
+    );
+    if (oldAppRes.rowCount === 0) {
+      return res.status(404).json({ error: "Randevu bulunamadı veya yetkiniz yok" });
+    }
+    const oldApp = oldAppRes.rows[0];
+    const oldStatus = oldApp.status || "Bekliyor";
+
+    await db.query("BEGIN");
+
+    // 2. Durumu güncelle
     const result = await db.query(
       "UPDATE appointments SET status = $1 WHERE id = $2 AND clinic_id = $3 RETURNING *",
       [status, id, req.clinic_id]
     );
-    if (result.rowCount === 0) return res.status(404).json({ error: "Randevu bulunamadı veya yetkiniz yok" });
-    res.json(result.rows[0]);
+    const updatedApp = result.rows[0];
+
+    // 3. Finansal Bakiye İşlemleri
+    if (oldStatus !== "Tamamlandı" && status === "Tamamlandı") {
+      // Tamamlandı konumuna geçtiğinde para ekle
+      const txCheck = await db.query("SELECT id FROM transactions WHERE appointment_id = $1", [id]);
+      if (txCheck.rowCount === 0) {
+        let price = updatedApp.price ? parseFloat(updatedApp.price) : 0;
+
+        // Fiyat girilmemişse hizmet fiyatına başvur
+        if (!price && updatedApp.service_id) {
+          const serviceRes = await db.query("SELECT price FROM services WHERE id = $1", [updatedApp.service_id]);
+          if (serviceRes.rowCount > 0 && serviceRes.rows[0].price) {
+            price = parseFloat(serviceRes.rows[0].price);
+          }
+        }
+
+        if (price > 0) {
+          // Kliniğin özel komisyon oranını çek (Tanımlı değilse varsayılan 5.00)
+          const clinicRateRes = await db.query("SELECT commission_rate FROM clinics WHERE id = $1", [updatedApp.clinic_id]);
+          const commissionRate = parseFloat(clinicRateRes.rows[0]?.commission_rate || 5.00);
+
+          const commission = price * (commissionRate / 100.0);
+          const doctorShare = price * ((100.0 - commissionRate) / 100.0);
+
+          // İşlem (Transaction) kaydı oluştur
+          await db.query(
+            `INSERT INTO transactions (clinic_id, appointment_id, amount, commission, doctor_share, type)
+             VALUES ($1, $2, $3, $4, $5, 'earning')`,
+            [updatedApp.clinic_id, id, price, commission, doctorShare]
+          );
+
+          // Doktorun kliniğine bakiye ekle (Doktor payı)
+          await db.query(
+            "UPDATE clinics SET balance = balance + $1 WHERE id = $2",
+            [doctorShare, updatedApp.clinic_id]
+          );
+
+          // Süper Admin hesabına komisyon ekle (clinic_id = 1)
+          await db.query(
+            "UPDATE clinics SET commission_balance = commission_balance + $1 WHERE id = 1",
+            [commission]
+          );
+        }
+      }
+    } else if (oldStatus === "Tamamlandı" && status !== "Tamamlandı") {
+      // Durum Tamamlandı iken başka bir duruma çevrilirse bakiyeleri düşür
+      const txRes = await db.query("SELECT * FROM transactions WHERE appointment_id = $1", [id]);
+      if (txRes.rowCount > 0) {
+        const tx = txRes.rows[0];
+
+        // Doktor bakiyesinden geri düş
+        await db.query(
+          "UPDATE clinics SET balance = balance - $1 WHERE id = $2",
+          [tx.doctor_share, tx.clinic_id]
+        );
+
+        // Süper Admin komisyonundan geri düş
+        await db.query(
+          "UPDATE clinics SET commission_balance = commission_balance - $1 WHERE id = 1",
+          [tx.commission]
+        );
+
+        // İşlem kaydını sil
+        await db.query("DELETE FROM transactions WHERE id = $1", [tx.id]);
+      }
+    }
+
+    await db.query("COMMIT");
+    res.json(updatedApp);
   } catch (err) {
+    await db.query("ROLLBACK");
     console.error(err);
     res.status(500).json({ error: "Durum güncellenemedi" });
   }
@@ -588,10 +713,43 @@ app.put("/api/appointments/:id/status", authenticateAdmin, async (req, res) => {
 app.delete("/api/appointments/:id", authenticateAdmin, async (req, res) => {
   const { id } = req.params;
   try {
-    const result = await db.query("DELETE FROM appointments WHERE id = $1 AND clinic_id = $2 RETURNING *", [id, req.clinic_id]);
-    if (result.rowCount === 0) return res.status(404).json({ error: "Randevu bulunamadı veya yetkiniz yok" });
+    const appRes = await db.query(
+      "SELECT * FROM appointments WHERE id = $1 AND clinic_id = $2",
+      [id, req.clinic_id]
+    );
+    if (appRes.rowCount === 0) return res.status(404).json({ error: "Randevu bulunamadı veya yetkiniz yok" });
+    const appData = appRes.rows[0];
+
+    await db.query("BEGIN");
+
+    if (appData.status === "Tamamlandı") {
+      const txRes = await db.query("SELECT * FROM transactions WHERE appointment_id = $1", [id]);
+      if (txRes.rowCount > 0) {
+        const tx = txRes.rows[0];
+
+        // Doktor bakiyesinden geri düş
+        await db.query(
+          "UPDATE clinics SET balance = balance - $1 WHERE id = $2",
+          [tx.doctor_share, tx.clinic_id]
+        );
+
+        // Süper admin komisyonundan geri düş
+        await db.query(
+          "UPDATE clinics SET commission_balance = commission_balance - $1 WHERE id = 1",
+          [tx.commission]
+        );
+
+        // İşlemi sil
+        await db.query("DELETE FROM transactions WHERE id = $1", [tx.id]);
+      }
+    }
+
+    await db.query("DELETE FROM appointments WHERE id = $1 AND clinic_id = $2", [id, req.clinic_id]);
+
+    await db.query("COMMIT");
     res.json({ message: "Randevu silindi." });
   } catch (err) {
+    await db.query("ROLLBACK");
     console.error(err);
     res.status(500).json({ error: "Randevu silinemedi" });
   }
@@ -801,7 +959,7 @@ app.get("/api/super-admin/dashboard-stats", authenticateSuperAdmin, async (req, 
       ORDER BY total_revenue DESC
     `);
 
-    // 3. Zaman bazlı genel toplamlar (Günlük, Haftalık, Aylık) - SADECE DOKTOR SİTELERİ (clinic_id != 1)
+    // 3. Zaman bazlı genel toplamlar (Günlük, Haftalık, Aylık, Yıllık) - SADECE DOKTOR SİTELERİ (clinic_id != 1)
     const timeStatsResult = await db.query(`
       SELECT 
         SUM(CASE WHEN appointment_date >= CURRENT_DATE THEN price ELSE 0 END) as daily_revenue,
@@ -809,15 +967,38 @@ app.get("/api/super-admin/dashboard-stats", authenticateSuperAdmin, async (req, 
         SUM(CASE WHEN appointment_date >= date_trunc('week', CURRENT_DATE) THEN price ELSE 0 END) as weekly_revenue,
         COUNT(CASE WHEN appointment_date >= date_trunc('week', CURRENT_DATE) THEN 1 END) as weekly_apps,
         SUM(CASE WHEN appointment_date >= date_trunc('month', CURRENT_DATE) THEN price ELSE 0 END) as monthly_revenue,
-        COUNT(CASE WHEN appointment_date >= date_trunc('month', CURRENT_DATE) THEN 1 END) as monthly_apps
+        COUNT(CASE WHEN appointment_date >= date_trunc('month', CURRENT_DATE) THEN 1 END) as monthly_apps,
+        SUM(CASE WHEN appointment_date >= date_trunc('year', CURRENT_DATE) THEN price ELSE 0 END) as yearly_revenue,
+        COUNT(CASE WHEN appointment_date >= date_trunc('year', CURRENT_DATE) THEN 1 END) as yearly_apps,
+        SUM(CASE WHEN appointment_date >= date_trunc('month', CURRENT_DATE - INTERVAL '1 month') AND appointment_date < date_trunc('month', CURRENT_DATE) THEN price ELSE 0 END) as last_month_revenue,
+        SUM(CASE WHEN status = 'Tamamlandı' THEN price ELSE 0 END) as completed_revenue,
+        COUNT(CASE WHEN status = 'Tamamlandı' THEN 1 END) as completed_apps
       FROM appointments
       WHERE status != 'İptal Edildi' AND clinic_id != 1
     `);
 
+    const stats = timeStatsResult.rows[0];
+    const thisMonthRev = parseFloat(stats.monthly_revenue || 0);
+    const lastMonthRev = parseFloat(stats.last_month_revenue || 0);
+    let momGrowth = 0;
+    if (lastMonthRev > 0) {
+      momGrowth = ((thisMonthRev - lastMonthRev) / lastMonthRev) * 100;
+    } else if (thisMonthRev > 0) {
+      momGrowth = 100.0;
+    }
+
+    const completedRevenue = parseFloat(stats.completed_revenue || 0);
+    const completedApps = parseInt(stats.completed_apps || 0);
+    const averageTicket = completedApps > 0 ? completedRevenue / completedApps : 0;
+
     res.json({
       totalClinics,
       clinicStats: clinicStatsResult.rows,
-      overallStats: timeStatsResult.rows[0]
+      overallStats: {
+        ...stats,
+        momGrowth,
+        averageTicket
+      }
     });
   } catch (err) {
     console.error("Super Admin Stats Error:", err);
@@ -1106,10 +1287,13 @@ app.get("/api/user/appointments", authenticateUser, async (req, res) => {
       SELECT 
         a.id, a.patient_name, a.appointment_date, a.status, a.created_at,
         s.title as service_name,
-        d.full_name as doctor_name
+        d.full_name as doctor_name,
+        r.rating as review_rating,
+        r.comment as review_comment
       FROM appointments a
       LEFT JOIN services s ON a.service_id = s.id
       LEFT JOIN doctors d ON a.doctor_id = d.id
+      LEFT JOIN reviews r ON a.id = r.appointment_id
       WHERE a.user_id = $1 AND a.clinic_id = $2
       ORDER BY a.appointment_date DESC
     `, [req.user.id, req.clinic_id]);
@@ -1118,6 +1302,92 @@ app.get("/api/user/appointments", authenticateUser, async (req, res) => {
   } catch (err) {
     console.error("User appointments error:", err);
     res.status(500).json({ error: "Randevularınız getirilemedi." });
+  }
+});
+
+// Post a Seans Review (Patient)
+app.post("/api/user/reviews", authenticateUser, async (req, res) => {
+  const { appointmentId, rating, comment } = req.body;
+
+  if (!appointmentId || !rating || isNaN(parseInt(rating))) {
+    return res.status(400).json({ error: "Randevu ID ve yıldız puanı zorunludur." });
+  }
+
+  const rate = parseInt(rating);
+  if (rate < 1 || rate > 5) {
+    return res.status(400).json({ error: "Puanlama 1 ile 5 arasında olmalıdır." });
+  }
+
+  try {
+    // Randevu doğrula: Kullanıcının ve o kliniğin tamamlanmış randevusu mu?
+    const appRes = await db.query(
+      "SELECT id, clinic_id, status FROM appointments WHERE id = $1 AND user_id = $2 AND clinic_id = $3",
+      [appointmentId, req.user.id, req.clinic_id]
+    );
+
+    if (appRes.rowCount === 0) {
+      return res.status(404).json({ error: "Geçerli bir randevu bulunamadı." });
+    }
+
+    const app = appRes.rows[0];
+    if (app.status !== "Tamamlandı") {
+      return res.status(400).json({ error: "Yalnızca tamamlanmış seanslar için değerlendirme yapılabilir." });
+    }
+
+    // Daha önce değerlendirilmiş mi?
+    const reviewCheck = await db.query("SELECT id FROM reviews WHERE appointment_id = $1", [appointmentId]);
+    if (reviewCheck.rowCount > 0) {
+      return res.status(400).json({ error: "Bu randevu için zaten bir değerlendirme yapılmıştır." });
+    }
+
+    // Değerlendirmeyi kaydet
+    await db.query(
+      "INSERT INTO reviews (clinic_id, appointment_id, rating, comment) VALUES ($1, $2, $3, $4)",
+      [app.clinic_id, appointmentId, rate, comment || ""]
+    );
+
+    res.json({ message: "Değerlendirmeniz başarıyla kaydedildi. Geri bildiriminiz için teşekkür ederiz!" });
+  } catch (err) {
+    console.error("Save review error:", err);
+    res.status(500).json({ error: "Değerlendirme kaydedilirken bir hata oluştu." });
+  }
+});
+
+// Get Clinic Reviews (Doctor/Clinic Admin)
+app.get("/api/reviews", authenticateAdmin, async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT r.*, a.patient_name, a.appointment_date, s.title as service_name
+       FROM reviews r
+       JOIN appointments a ON r.appointment_id = a.id
+       LEFT JOIN services s ON a.service_id = s.id
+       WHERE r.clinic_id = $1
+       ORDER BY r.created_at DESC`,
+      [req.clinic_id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Get reviews error:", err);
+    res.status(500).json({ error: "Değerlendirmeler listelenemedi." });
+  }
+});
+
+// Public Clinic Reviews (For Subdomain Landing Page)
+app.get("/api/public/reviews", async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT r.rating, r.comment, r.created_at, a.patient_name, s.title as service_name
+       FROM reviews r
+       JOIN appointments a ON r.appointment_id = a.id
+       LEFT JOIN services s ON a.service_id = s.id
+       WHERE r.clinic_id = $1
+       ORDER BY r.created_at DESC`,
+      [req.clinic_id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Public reviews fetch error:", err);
+    res.status(500).json({ error: "Değerlendirmeler getirilemedi." });
   }
 });
 
@@ -1506,17 +1776,38 @@ app.get("/api/doctors", async (req, res) => {
   try {
     let result;
     if (req.clinic_id && req.clinic_id !== 1) {
-      // Belirli bir alt domaindeysek sadece o kliniğin doktorlarını getir
-      result = await db.query("SELECT * FROM doctors WHERE clinic_id = $1 ORDER BY id DESC", [req.clinic_id]);
-    } else {
-      // Ana domaindeysek (Merkez) TÜM aktif doktorları ve bağlı oldukları kliniğin subdomain bilgisini getir
-      // Doktor fotoğrafı yerine o kliniğin "Hakkımızda" fotoğrafını çekiyoruz (image_path olarak gönderilecek)
-      // Doktorun biyografisi yerine o kliniğin "Hakkımızda" yazısını çekiyoruz (about_text olarak)
       result = await db.query(`
-        SELECT d.*, c.subdomain, sc.about_image as image_path, sc.about_text
+        SELECT d.*, 
+               COALESCE(rev.avg_rating, 0)::float as avg_rating,
+               COALESCE(rev.reviews_count, 0)::int as reviews_count
+        FROM doctors d
+        LEFT JOIN (
+          SELECT 
+            clinic_id,
+            AVG(rating)::float as avg_rating,
+            COUNT(*) as reviews_count
+          FROM reviews
+          GROUP BY clinic_id
+        ) rev ON d.clinic_id = rev.clinic_id
+        WHERE d.clinic_id = $1 
+        ORDER BY d.id DESC
+      `, [req.clinic_id]);
+    } else {
+      result = await db.query(`
+        SELECT d.*, c.subdomain, sc.about_image as image_path, sc.about_text,
+               COALESCE(rev.avg_rating, 0)::float as avg_rating,
+               COALESCE(rev.reviews_count, 0)::int as reviews_count
         FROM doctors d
         LEFT JOIN clinics c ON d.clinic_id = c.id
         LEFT JOIN site_content sc ON sc.clinic_id = d.clinic_id
+        LEFT JOIN (
+          SELECT 
+            clinic_id,
+            AVG(rating)::float as avg_rating,
+            COUNT(*) as reviews_count
+          FROM reviews
+          GROUP BY clinic_id
+        ) rev ON d.clinic_id = rev.clinic_id
         WHERE d.is_active = true AND d.clinic_id != 1
         ORDER BY d.id DESC
       `);
@@ -1799,5 +2090,513 @@ app.delete("/api/services/:id", authenticateAdmin, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Hizmet silinemedi" });
+  }
+});
+
+// ==========================================
+// FINANS & BAKİYE VE PARA ÇEKME API'LERİ
+// ==========================================
+
+// Bakiye ve Finans Durumu Getir (Doktor/Clinic Admin İçin)
+app.get("/api/finance/balance", authenticateAdmin, async (req, res) => {
+  try {
+    const clinicId = req.clinic_id;
+    // Kliniğin güncel bakiyesi
+    const clinicRes = await db.query("SELECT balance FROM clinics WHERE id = $1", [clinicId]);
+    if (clinicRes.rowCount === 0) return res.status(404).json({ error: "Klinik bulunamadı" });
+    
+    const balance = parseFloat(clinicRes.rows[0].balance || 0);
+    
+    // Toplam kazanılan miktar (Tamamlanan randevulardan doktor paylarının toplamı)
+    const earningsRes = await db.query(
+      "SELECT SUM(doctor_share) as total_earnings FROM transactions WHERE clinic_id = $1",
+      [clinicId]
+    );
+    const totalEarnings = parseFloat(earningsRes.rows[0].total_earnings || 0);
+    
+    // Toplam çekilen miktar (Onaylanan para çekme talepleri)
+    const withdrawalsRes = await db.query(
+      "SELECT SUM(amount) as total_withdrawn FROM withdrawals WHERE clinic_id = $1 AND status = 'approved'",
+      [clinicId]
+    );
+    const totalWithdrawn = parseFloat(withdrawalsRes.rows[0].total_withdrawn || 0);
+
+    // Çekim günü kontrolü (Ayın 10, 20 veya 30'u mu?)
+    const today = new Date();
+    const day = today.getDate();
+    const isWithdrawalDay = (day === 10 || day === 20 || day === 30);
+
+    // Randevu istatistikleri (İptal ve Katılmama Oranları için)
+    const appStatsRes = await db.query(
+      `SELECT 
+        COUNT(*) as total,
+        COUNT(CASE WHEN status = 'İptal Edildi' THEN 1 END) as cancelled,
+        COUNT(CASE WHEN status = 'Katılmadı' THEN 1 END) as no_show,
+        COUNT(CASE WHEN status = 'Tamamlandı' THEN 1 END) as completed
+       FROM appointments WHERE clinic_id = $1`,
+      [clinicId]
+    );
+    const totalApps = parseInt(appStatsRes.rows[0].total || 0);
+    const cancelledApps = parseInt(appStatsRes.rows[0].cancelled || 0);
+    const noShowApps = parseInt(appStatsRes.rows[0].no_show || 0);
+    const completedApps = parseInt(appStatsRes.rows[0].completed || 0);
+
+    const cancellationRate = totalApps > 0 ? (cancelledApps / totalApps) * 100 : 0;
+    const noShowRate = totalApps > 0 ? (noShowApps / totalApps) * 100 : 0;
+
+    // Ortalama Seans Ücreti (Average Ticket)
+    const totalRevRes = await db.query(
+      "SELECT SUM(amount) as total_rev FROM transactions WHERE clinic_id = $1 AND type = 'earning'",
+      [clinicId]
+    );
+    const totalRevenueVal = parseFloat(totalRevRes.rows[0].total_rev || 0);
+    const averageTicket = completedApps > 0 ? totalRevenueVal / completedApps : 0;
+
+    // LTV (Lifetime Value - Net)
+    const uniquePatientsRes = await db.query(
+      "SELECT COUNT(DISTINCT patient_phone) as unique_patients FROM appointments WHERE clinic_id = $1 AND status = 'Tamamlandı'",
+      [clinicId]
+    );
+    const uniquePatients = parseInt(uniquePatientsRes.rows[0].unique_patients || 0);
+    const ltv = uniquePatients > 0 ? totalEarnings / uniquePatients : 0;
+
+    // MoM Growth (Aylık Ciro Büyüme Oranı)
+    const monthlyRevRes = await db.query(
+      `SELECT 
+        SUM(CASE WHEN created_at >= date_trunc('month', CURRENT_DATE) THEN doctor_share ELSE 0 END) as this_month_rev,
+        SUM(CASE WHEN created_at >= date_trunc('month', CURRENT_DATE - INTERVAL '1 month') AND created_at < date_trunc('month', CURRENT_DATE) THEN doctor_share ELSE 0 END) as last_month_rev
+       FROM transactions WHERE clinic_id = $1 AND type = 'earning'`,
+      [clinicId]
+    );
+    const thisMonthRev = parseFloat(monthlyRevRes.rows[0].this_month_rev || 0);
+    const lastMonthRev = parseFloat(monthlyRevRes.rows[0].last_month_rev || 0);
+
+    let momGrowth = 0;
+    if (lastMonthRev > 0) {
+      momGrowth = ((thisMonthRev - lastMonthRev) / lastMonthRev) * 100;
+    } else if (thisMonthRev > 0) {
+      momGrowth = 100.0;
+    }
+    
+    // Ortalama Değerlendirme Puanı ve Yorum Sayısı
+    const ratingRes = await db.query(
+      "SELECT AVG(rating)::float as avg_rating, COUNT(*) as count FROM reviews WHERE clinic_id = $1",
+      [clinicId]
+    );
+    const averageRating = parseFloat(ratingRes.rows[0].avg_rating || 0);
+    const reviewsCount = parseInt(ratingRes.rows[0].count || 0);
+    
+    res.json({
+      balance,
+      totalEarnings,
+      totalWithdrawn,
+      isWithdrawalDay,
+      currentDay: day,
+      cancellationRate,
+      noShowRate,
+      averageTicket,
+      ltv,
+      momGrowth,
+      averageRating,
+      reviewsCount
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Bakiye bilgileri alınamadı" });
+  }
+});
+
+// Para Çekme Taleplerini Listele (Doktor/Clinic Admin İçin)
+app.get("/api/finance/withdrawals", authenticateAdmin, async (req, res) => {
+  try {
+    const result = await db.query(
+      "SELECT * FROM withdrawals WHERE clinic_id = $1 ORDER BY requested_at DESC",
+      [req.clinic_id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Para çekme talepleri listelenemedi" });
+  }
+});
+
+// Para Çekme Talebi Oluştur (Doktor/Clinic Admin İçin - Sadece 10, 20, 30. günlerde)
+app.post("/api/finance/withdraw", authenticateAdmin, async (req, res) => {
+  const { amount, bankName, iban, accountHolder } = req.body;
+  const withdrawalAmount = parseFloat(amount);
+  
+  if (!withdrawalAmount || withdrawalAmount <= 0) {
+    return res.status(400).json({ error: "Lütfen geçerli bir tutar girin." });
+  }
+  if (!bankName || !iban || !accountHolder) {
+    return res.status(400).json({ error: "Lütfen banka adı, IBAN ve alıcı ismi alanlarını doldurun." });
+  }
+  
+  try {
+    // Tarih kontrolü (Ayın 10, 20 ve 30'u)
+    const today = new Date();
+    const day = today.getDate();
+    if (day !== 10 && day !== 20 && day !== 30) {
+      return res.status(400).json({ error: "Para çekme talepleri sadece ayın 10, 20 ve 30. günlerinde yapılabilir." });
+    }
+    
+    await db.query("BEGIN");
+    
+    // Kliniğin güncel bakiyesini kilitleyerek oku
+    const clinicRes = await db.query("SELECT balance FROM clinics WHERE id = $1 FOR UPDATE", [req.clinic_id]);
+    if (clinicRes.rowCount === 0) {
+      await db.query("ROLLBACK");
+      return res.status(404).json({ error: "Klinik bulunamadı." });
+    }
+    
+    const balance = parseFloat(clinicRes.rows[0].balance || 0);
+    if (balance < withdrawalAmount) {
+      await db.query("ROLLBACK");
+      return res.status(400).json({ error: "Yetersiz bakiye." });
+    }
+    
+    // Bakiyeden talep edilen tutarı hemen düş (rezerve et)
+    await db.query("UPDATE clinics SET balance = balance - $1 WHERE id = $2", [withdrawalAmount, req.clinic_id]);
+    
+    // Talep kaydı oluştur
+    const result = await db.query(
+      `INSERT INTO withdrawals (clinic_id, amount, bank_name, iban, account_holder, status)
+       VALUES ($1, $2, $3, $4, $5, 'pending') RETURNING *`,
+      [req.clinic_id, withdrawalAmount, bankName, iban, accountHolder]
+    );
+    
+    await db.query("COMMIT");
+    res.status(201).json({ 
+      message: "Para çekme talebiniz alındı. Süper admin onayından sonra hesabınıza aktarılacaktır.", 
+      withdrawal: result.rows[0] 
+    });
+  } catch (err) {
+    await db.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Para çekme talebi oluşturulurken hata oluştu." });
+  }
+});
+
+// ==========================================
+// SÜPER ADMİN FİNANS & KOMİSYON API'LERİ
+// ==========================================
+
+// Süper Admin Finans İstatistikleri
+app.get("/api/super-admin/finance/stats", authenticateSuperAdmin, async (req, res) => {
+  try {
+    // Süper admin komisyon bakiyesi (clinics id=1)
+    const clinicRes = await db.query("SELECT commission_balance FROM clinics WHERE id = 1");
+    const commissionBalance = parseFloat(clinicRes.rows[0]?.commission_balance || 0);
+    
+    // Bugüne kadar birikmiş toplam komisyon
+    const totalCommRes = await db.query("SELECT SUM(commission) as total_comm FROM transactions");
+    const totalCommissions = parseFloat(totalCommRes.rows[0]?.total_comm || 0);
+    
+    // Bekleyen para çekme talebi sayısı
+    const pendingCountRes = await db.query("SELECT COUNT(*) FROM withdrawals WHERE status = 'pending'");
+    const pendingCount = parseInt(pendingCountRes.rows[0]?.count || 0);
+    
+    // Tamamlanmış (ödenmiş) para çekme talepleri toplamı
+    const totalWithdrawnRes = await db.query("SELECT SUM(amount) as total_withdrawn FROM withdrawals WHERE status = 'approved'");
+    const totalWithdrawn = parseFloat(totalWithdrawnRes.rows[0]?.total_withdrawn || 0);
+    
+    res.json({
+      commissionBalance,
+      totalCommissions,
+      pendingCount,
+      totalWithdrawn
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Finans istatistikleri alınamadı." });
+  }
+});
+
+// Süper Admin Para Çekme Taleplerini Listele
+app.get("/api/super-admin/finance/withdrawals", authenticateSuperAdmin, async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT w.*, c.name as clinic_name, c.subdomain as clinic_subdomain
+      FROM withdrawals w
+      JOIN clinics c ON w.clinic_id = c.id
+      ORDER BY w.requested_at DESC
+    `);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Para çekme talepleri listelenemedi." });
+  }
+});
+
+// Süper Admin Klinik Finans Özetleri (Doktor Doktor Raporlar)
+app.get("/api/super-admin/finance/clinics", authenticateSuperAdmin, async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT 
+        c.id, 
+        c.name, 
+        c.subdomain, 
+        c.balance, 
+        c.commission_rate,
+        COALESCE(t.total_appointments, 0)::int as total_appointments,
+        COALESCE(t.total_revenue, 0)::float as total_revenue,
+        COALESCE(t.total_commission, 0)::float as total_commission,
+        COALESCE(w.total_withdrawn, 0)::float as total_withdrawn,
+        COALESCE(a.total_apps_count, 0)::int as total_apps_count,
+        COALESCE(a.completed_apps_count, 0)::int as completed_apps_count,
+        COALESCE(rev.avg_rating, 0)::float as avg_rating,
+        COALESCE(rev.reviews_count, 0)::int as reviews_count,
+        CASE 
+          WHEN COALESCE(a.total_apps_count, 0) > 0 
+          THEN (COALESCE(a.cancelled_apps_count, 0)::float / a.total_apps_count) * 100.0 
+          ELSE 0.0 
+        END as cancellation_rate,
+        CASE 
+          WHEN COALESCE(a.total_apps_count, 0) > 0 
+          THEN (COALESCE(a.no_show_apps_count, 0)::float / a.total_apps_count) * 100.0 
+          ELSE 0.0 
+        END as no_show_rate,
+        CASE 
+          WHEN COALESCE(a.completed_apps_count, 0) > 0 
+          THEN COALESCE(t.total_revenue, 0)::float / a.completed_apps_count 
+          ELSE 0.0 
+        END as average_ticket,
+        CASE 
+          WHEN COALESCE(a.unique_completed_patients_count, 0) > 0 
+          THEN (COALESCE(t.total_revenue, 0)::float - COALESCE(t.total_commission, 0)::float) / a.unique_completed_patients_count 
+          ELSE 0.0 
+        END as ltv
+      FROM clinics c
+      LEFT JOIN (
+        SELECT 
+          clinic_id, 
+          COUNT(id) as total_appointments, 
+          SUM(amount) as total_revenue,
+          SUM(commission) as total_commission
+        FROM transactions
+        WHERE type = 'earning'
+        GROUP BY clinic_id
+      ) t ON c.id = t.clinic_id
+      LEFT JOIN (
+        SELECT 
+          clinic_id, 
+          SUM(amount) as total_withdrawn
+        FROM withdrawals
+        WHERE status = 'approved'
+        GROUP BY clinic_id
+      ) w ON c.id = w.clinic_id
+      LEFT JOIN (
+        SELECT 
+          clinic_id,
+          COUNT(*) as total_apps_count,
+          COUNT(CASE WHEN status = 'İptal Edildi' THEN 1 END) as cancelled_apps_count,
+          COUNT(CASE WHEN status = 'Katılmadı' THEN 1 END) as no_show_apps_count,
+          COUNT(CASE WHEN status = 'Tamamlandı' THEN 1 END) as completed_apps_count,
+          COUNT(DISTINCT CASE WHEN status = 'Tamamlandı' THEN patient_phone END) as unique_completed_patients_count
+        FROM appointments
+        GROUP BY clinic_id
+      ) a ON c.id = a.clinic_id
+      LEFT JOIN (
+        SELECT 
+          clinic_id,
+          AVG(rating)::float as avg_rating,
+          COUNT(*) as reviews_count
+        FROM reviews
+        GROUP BY clinic_id
+      ) rev ON c.id = rev.clinic_id
+      WHERE c.id != 1
+      ORDER BY total_commission DESC
+    `);
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Klinik finans raporları alınamadı." });
+  }
+});
+
+// Süper Admin Terapist Liderlik Tablosu (Leaderboard)
+app.get("/api/super-admin/leaderboard", authenticateSuperAdmin, async (req, res) => {
+  try {
+    const result = await db.query(`
+      WITH patient_sessions AS (
+        SELECT 
+          clinic_id,
+          patient_phone,
+          COUNT(*) as session_count
+        FROM appointments
+        WHERE status = 'Tamamlandı'
+        GROUP BY clinic_id, patient_phone
+      ),
+      retention_stats AS (
+        SELECT 
+          clinic_id,
+          COUNT(DISTINCT patient_phone) as total_patients,
+          COUNT(CASE WHEN session_count >= 2 THEN 1 END) as repeat_patients
+        FROM patient_sessions
+        GROUP BY clinic_id
+      ),
+      review_stats AS (
+        SELECT 
+          clinic_id,
+          AVG(rating)::float as avg_rating,
+          COUNT(*) as total_reviews
+        FROM reviews
+        GROUP BY clinic_id
+      ),
+      revenue_stats AS (
+        SELECT 
+          clinic_id,
+          SUM(amount) as total_revenue,
+          COUNT(*) as completed_count
+        FROM transactions
+        WHERE type = 'earning'
+        GROUP BY clinic_id
+      )
+      SELECT 
+        c.id, c.name, c.subdomain,
+        COALESCE(rev.total_revenue, 0)::float as total_revenue,
+        COALESCE(rev.completed_count, 0)::int as completed_count,
+        COALESCE(r.avg_rating, 0)::float as avg_rating,
+        COALESCE(r.total_reviews, 0)::int as total_reviews,
+        COALESCE(ret.total_patients, 0)::int as total_patients,
+        COALESCE(ret.repeat_patients, 0)::int as repeat_patients
+      FROM clinics c
+      LEFT JOIN revenue_stats rev ON c.id = rev.clinic_id
+      LEFT JOIN review_stats r ON c.id = r.clinic_id
+      LEFT JOIN retention_stats ret ON c.id = ret.clinic_id
+      WHERE c.id != 1;
+    `);
+
+    const clinics = result.rows;
+    if (clinics.length === 0) {
+      return res.json([]);
+    }
+
+    const maxRevenue = Math.max(...clinics.map(c => c.total_revenue), 0);
+
+    const scoredClinics = clinics.map(c => {
+      const avgRating = c.avg_rating || 0;
+      const ratingScore = c.total_reviews > 0 ? (avgRating / 5.0) * 100 : 80;
+
+      const totalPatients = c.total_patients || 0;
+      const repeatPatients = c.repeat_patients || 0;
+      const retentionRate = totalPatients > 0 ? (repeatPatients / totalPatients) * 100 : 0;
+      const retentionScore = retentionRate;
+
+      const revenueScore = maxRevenue > 0 ? (c.total_revenue / maxRevenue) * 100 : 0;
+
+      const performanceScore = Math.round(
+        (ratingScore * 0.4) + (retentionScore * 0.3) + (revenueScore * 0.3)
+      );
+
+      return {
+        id: c.id,
+        name: c.name,
+        subdomain: c.subdomain,
+        total_revenue: c.total_revenue,
+        completed_count: c.completed_count,
+        avg_rating: avgRating,
+        total_reviews: c.total_reviews,
+        retention_rate: Math.round(retentionRate),
+        performance_score: performanceScore
+      };
+    });
+
+    scoredClinics.sort((a, b) => b.performance_score - a.performance_score);
+    res.json(scoredClinics);
+  } catch (err) {
+    console.error("Leaderboard API Error:", err);
+    res.status(500).json({ error: "Liderlik tablosu verileri alınamadı." });
+  }
+});
+
+// Klinik Komisyon Oranını Güncelle (Süper Admin)
+app.put("/api/super-admin/clinics/:id/commission-rate", authenticateSuperAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { commissionRate } = req.body;
+
+  if (commissionRate === undefined || isNaN(parseFloat(commissionRate))) {
+    return res.status(400).json({ error: "Geçersiz komisyon oranı." });
+  }
+
+  const rate = parseFloat(commissionRate);
+  if (rate < 0 || rate > 100) {
+    return res.status(400).json({ error: "Komisyon oranı %0 ile %100 arasında olmalıdır." });
+  }
+
+  try {
+    const result = await db.query(
+      "UPDATE clinics SET commission_rate = $1 WHERE id = $2 RETURNING *",
+      [rate, id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Klinik bulunamadı." });
+    }
+
+    res.json({ message: "Komisyon oranı başarıyla güncellendi.", clinic: result.rows[0] });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Komisyon oranı güncellenirken sunucu hatası oluştu." });
+  }
+});
+
+// Para Çekme Talebini Onayla (Süper Admin)
+app.post("/api/super-admin/withdrawals/:id/approve", authenticateSuperAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await db.query(
+      "UPDATE withdrawals SET status = 'approved', processed_at = CURRENT_TIMESTAMP WHERE id = $1 AND status = 'pending' RETURNING *",
+      [id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(400).json({ error: "Bekleyen talep bulunamadı veya işlem zaten tamamlanmış." });
+    }
+    res.json({ message: "Para çekme talebi onaylandı ve işleme alındı.", withdrawal: result.rows[0] });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Talebi onaylarken hata oluştu." });
+  }
+});
+
+// Para Çekme Talebini Reddet (Süper Admin - İade Yapılır)
+app.post("/api/super-admin/withdrawals/:id/reject", authenticateSuperAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.query("BEGIN");
+    
+    // Bekleyen çekim talebini kilitleyerek sorgula
+    const withdrawalRes = await db.query(
+      "SELECT * FROM withdrawals WHERE id = $1 AND status = 'pending' FOR UPDATE",
+      [id]
+    );
+    if (withdrawalRes.rowCount === 0) {
+      await db.query("ROLLBACK");
+      return res.status(400).json({ error: "Bekleyen talep bulunamadı veya işlem zaten tamamlanmış." });
+    }
+    
+    const withdrawal = withdrawalRes.rows[0];
+    
+    // Talebi reddet
+    const updatedWithdrawal = await db.query(
+      "UPDATE withdrawals SET status = 'rejected', processed_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *",
+      [id]
+    );
+    
+    // Tutar kliniğin bakiyesine iade edilir
+    await db.query(
+      "UPDATE clinics SET balance = balance + $1 WHERE id = $2",
+      [parseFloat(withdrawal.amount), withdrawal.clinic_id]
+    );
+    
+    await db.query("COMMIT");
+    res.json({ 
+      message: "Para çekme talebi reddedildi ve tutar bakiye olarak iade edildi.", 
+      withdrawal: updatedWithdrawal.rows[0] 
+    });
+  } catch (err) {
+    await db.query("ROLLBACK");
+    console.error(err);
+    res.status(500).json({ error: "Talebi reddederken hata oluştu." });
   }
 });

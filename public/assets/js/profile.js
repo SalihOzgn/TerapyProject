@@ -51,6 +51,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 <th>Doktor</th>
                 <th>Tarih</th>
                 <th>Durum</th>
+                <th>Değerlendirme</th>
               </tr>
             </thead>
             <tbody>
@@ -62,12 +63,23 @@ document.addEventListener("DOMContentLoaded", async function () {
           if (app.status === "Tamamlandı") statusClass = "status-completed";
           if (app.status === "İptal Edildi") statusClass = "status-cancelled";
 
+          let reviewHtml = "-";
+          if (app.status === "Tamamlandı") {
+            if (app.review_rating) {
+              const stars = "★".repeat(app.review_rating) + "☆".repeat(5 - app.review_rating);
+              reviewHtml = `<span style="color: #f59e0b; font-size: 1.5rem; font-weight: bold;">${stars}</span>`;
+            } else {
+              reviewHtml = `<button onclick="openReviewModal(${app.id}, '${app.doctor_name}')" style="background-color: #3b82f6; color: white; padding: 4px 10px; border-radius: 6px; border: none; font-size: 1.2rem; cursor: pointer; font-weight: bold;">Değerlendir</button>`;
+            }
+          }
+
           html += `
             <tr>
               <td>${app.service_name || '-'}</td>
               <td>${app.doctor_name || '-'}</td>
               <td>${date}</td>
               <td><span class="status-badge ${statusClass}">${app.status}</span></td>
+              <td style="padding: 12px; text-align: left; vertical-align: middle;">${reviewHtml}</td>
             </tr>
           `;
         });
@@ -143,3 +155,83 @@ document.addEventListener("DOMContentLoaded", async function () {
   fetchProfile();
   fetchAppointments();
 });
+
+window.openReviewModal = async function(appointmentId, doctorName) {
+  const { value: formValues } = await Swal.fire({
+    title: "Seansı Değerlendir",
+    html: `
+      <style>
+        .star-rating-container { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; font-size: 3rem; cursor: pointer; }
+        .star-rating-container span { color: #ccc; transition: color 0.2s; }
+        .star-rating-container span:hover, .star-rating-container span.active { color: #f59e0b; }
+        .review-textarea { width: 100%; height: 100px; padding: 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 1.4rem; resize: none; box-sizing: border-box; }
+      </style>
+      <div style="font-size: 1.4rem; color: #666; margin-bottom: 15px;"><strong>${doctorName}</strong> ile gerçekleştirdiğiniz seansı değerlendirin:</div>
+      <div class="star-rating-container" id="star-rating">
+        <span data-val="1">★</span>
+        <span data-val="2">★</span>
+        <span data-val="3">★</span>
+        <span data-val="4">★</span>
+        <span data-val="5">★</span>
+      </div>
+      <input type="hidden" id="selected-rating" value="0">
+      <textarea class="review-textarea" id="review-comment" placeholder="Seans hakkındaki yorumlarınızı buraya yazabilirsiniz (isteğe bağlı)..."></textarea>
+    `,
+    didOpen: () => {
+      const stars = document.querySelectorAll("#star-rating span");
+      const hiddenInput = document.getElementById("selected-rating");
+      stars.forEach(star => {
+        star.addEventListener("click", () => {
+          const val = parseInt(star.getAttribute("data-val"));
+          hiddenInput.value = val;
+          stars.forEach(s => {
+            const sVal = parseInt(s.getAttribute("data-val"));
+            s.classList.toggle("active", sVal <= val);
+          });
+        });
+      });
+    },
+    preConfirm: () => {
+      const rating = parseInt(document.getElementById("selected-rating").value);
+      const comment = document.getElementById("review-comment").value;
+      if (rating === 0) {
+        Swal.showValidationMessage("Lütfen en az 1 yıldız seçin!");
+        return false;
+      }
+      return { rating, comment };
+    },
+    showCancelButton: true,
+    confirmButtonText: "Gönder",
+    cancelButtonText: "Vazgeç",
+    confirmButtonColor: "#3b82f6"
+  });
+
+  if (formValues) {
+    try {
+      const res = await fetch("/api/user/reviews", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem("token")}`
+        },
+        body: JSON.stringify({
+          appointmentId,
+          rating: formValues.rating,
+          comment: formValues.comment
+        })
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        Swal.fire("Teşekkürler", data.message, "success").then(() => {
+          location.reload();
+        });
+      } else {
+        Swal.fire("Hata", data.error || "Geri bildirim gönderilemedi", "error");
+      }
+    } catch (err) {
+      console.error(err);
+      Swal.fire("Hata", "Bağlantı hatası oluştu", "error");
+    }
+  }
+};

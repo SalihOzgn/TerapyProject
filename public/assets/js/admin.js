@@ -62,6 +62,29 @@ window.toggleMobileMenu = function() {
   }
 };
 
+window.navigateToSection = function(sectionId) {
+  const sidebarLinks = document.querySelectorAll(".admin-sidebar ul li a");
+  const adminSections = document.querySelectorAll(".admin-section");
+
+  const targetLink = Array.from(sidebarLinks).find(link => link.getAttribute("data-section") === sectionId);
+  if (targetLink) {
+    sidebarLinks.forEach((item) => item.classList.remove("active"));
+    targetLink.classList.add("active");
+  }
+
+  adminSections.forEach((section) => {
+    section.classList.toggle("active", section.id === sectionId);
+  });
+
+  if (sectionId === "finance") {
+    loadFinanceData();
+  } else if (sectionId === "appointments") {
+    loadAppointments();
+  } else if (sectionId === "reviews") {
+    loadReviewsData();
+  }
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   // 1. Sidebar Navigasyonu
   const sidebarLinks = document.querySelectorAll(".admin-sidebar ul li a");
@@ -80,6 +103,12 @@ document.addEventListener("DOMContentLoaded", () => {
         section.classList.toggle("active", section.id === targetSectionId);
       });
 
+      if (targetSectionId === "finance") {
+        loadFinanceData();
+      } else if (targetSectionId === "reviews") {
+        loadReviewsData();
+      }
+
       // Mobil cihazda menüden bir linke tıklayınca menüyü kapat
       if (window.innerWidth <= 992) {
         const sidebar = document.getElementById('sidebar');
@@ -94,6 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadSiteContent();
   loadServiceSelect();
   loadAppointments();
+  loadFinanceData();
 
   // 3. Buton Event Listenerları
   
@@ -347,11 +377,58 @@ async function updateService() {
 
 async function deleteService() {
   const id = document.getElementById("serviceSelect").value;
-  if (!id || !confirm("Emin misiniz?")) return;
+  if (!id) {
+    Swal.fire({
+      title: "Hata!",
+      text: "Lütfen silmek istediğiniz hizmeti seçin.",
+      icon: "warning",
+      confirmButtonColor: "#4daab1"
+    });
+    return;
+  }
+  
+  const result = await Swal.fire({
+    title: "Emin misiniz?",
+    text: "Bu hizmeti silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: "#ef4444",
+    cancelButtonColor: "#64748b",
+    confirmButtonText: "Evet, Sil",
+    cancelButtonText: "İptal"
+  });
+
+  if (!result.isConfirmed) return;
+
   try {
     const res = await authFetch(`/api/services/${id}`, { method: "DELETE" });
-    if (res.ok) { alert("Silindi!"); clearServiceForm(); loadServiceSelect(); }
-  } catch (err) { alert("Silme hatası!"); }
+    if (res.ok) {
+      Swal.fire({
+        title: "Silindi!",
+        text: "Hizmet başarıyla silindi.",
+        icon: "success",
+        confirmButtonColor: "#4daab1"
+      });
+      clearServiceForm();
+      loadServiceSelect();
+    } else {
+      const data = await res.json();
+      Swal.fire({
+        title: "Hata!",
+        text: data.error || "Hizmet silinemedi.",
+        icon: "error",
+        confirmButtonColor: "#4daab1"
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    Swal.fire({
+      title: "Hata!",
+      text: "Silme işlemi sırasında hata oluştu.",
+      icon: "error",
+      confirmButtonColor: "#4daab1"
+    });
+  }
 }
 
 function clearServiceForm() {
@@ -398,6 +475,8 @@ function renderDashboardStats(apps) {
   let weeklyRevenue = 0;
   let monthlyCount = 0;
   let monthlyRevenue = 0;
+  let yearlyCount = 0;
+  let yearlyRevenue = 0;
 
   const upcomingList = [];
   const patientStats = {};
@@ -449,6 +528,12 @@ function renderDashboardStats(apps) {
             monthlyCount++;
             if(app.price) monthlyRevenue += parseFloat(app.price);
         }
+
+        // Bu Yıl
+        if(appDate.getFullYear() === now.getFullYear()) {
+            yearlyCount++;
+            if(app.price) yearlyRevenue += parseFloat(app.price);
+        }
     }
 
     // Yaklaşan Randevular (Gelecekte ve bekleyen)
@@ -469,6 +554,8 @@ function renderDashboardStats(apps) {
   const elWeeklyRev = document.getElementById('stat-weekly-revenue');
   const elMonthly = document.getElementById('stat-monthly-apps');
   const elRevenue = document.getElementById('stat-monthly-revenue');
+  const elYearly = document.getElementById('stat-yearly-apps');
+  const elYearlyRev = document.getElementById('stat-yearly-revenue');
   const elTotalPatients = document.getElementById('stat-total-patients');
 
   if(elToday) elToday.textContent = todayCount;
@@ -477,7 +564,53 @@ function renderDashboardStats(apps) {
   if(elWeeklyRev) elWeeklyRev.textContent = weeklyRevenue.toLocaleString('tr-TR') + ' ₺';
   if(elMonthly) elMonthly.textContent = monthlyCount;
   if(elRevenue) elRevenue.textContent = monthlyRevenue.toLocaleString('tr-TR') + ' ₺';
+  if(elYearly) elYearly.textContent = yearlyCount;
+  if(elYearlyRev) elYearlyRev.textContent = yearlyRevenue.toLocaleString('tr-TR') + ' ₺';
   if(elTotalPatients) elTotalPatients.textContent = topPatients.length;
+
+  // Gelişmiş Finansal ve Kalite Metriklerini Yükle
+  authFetch('/api/finance/balance')
+    .then(res => res.json())
+    .then(data => {
+      if (data && !data.error) {
+        const elCancel = document.getElementById('stat-cancellation-rate');
+        const elNoShow = document.getElementById('stat-noshow-rate');
+        const elAvgTicket = document.getElementById('stat-average-ticket');
+        const elLtv = document.getElementById('stat-ltv');
+        const elGrowth = document.getElementById('stat-mom-growth');
+
+        if (elCancel) elCancel.textContent = (data.cancellationRate || 0).toFixed(1) + '%';
+        if (elNoShow) elNoShow.textContent = (data.noShowRate || 0).toFixed(1) + '%';
+        if (elAvgTicket) elAvgTicket.textContent = (data.averageTicket || 0).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' ₺';
+        if (elLtv) elLtv.textContent = (data.ltv || 0).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' ₺';
+        
+        const elRating = document.getElementById('stat-average-rating');
+        const elReviewsCount = document.getElementById('stat-reviews-count');
+        if (elRating) elRating.textContent = (data.averageRating || 0).toFixed(1) + ' / 5';
+        if (elReviewsCount) elReviewsCount.textContent = (data.reviewsCount || 0) + ' Değerlendirme';
+        
+        if (elGrowth) {
+          const val = data.momGrowth || 0;
+          if (val > 0) {
+            elGrowth.textContent = '+' + val.toFixed(1) + '%';
+            elGrowth.style.backgroundColor = '#d1fae5';
+            elGrowth.style.color = '#065f46';
+            elGrowth.style.display = 'inline-block';
+          } else if (val < 0) {
+            elGrowth.textContent = val.toFixed(1) + '%';
+            elGrowth.style.backgroundColor = '#fee2e2';
+            elGrowth.style.color = '#991b1b';
+            elGrowth.style.display = 'inline-block';
+          } else {
+            elGrowth.textContent = '0%';
+            elGrowth.style.backgroundColor = '#f1f5f9';
+            elGrowth.style.color = '#475569';
+            elGrowth.style.display = 'inline-block';
+          }
+        }
+      }
+    })
+    .catch(err => console.error("Metrics load error:", err));
 
   const ulUpcoming = document.getElementById('upcoming-appointments-list');
   if(ulUpcoming) {
@@ -676,21 +809,49 @@ document.addEventListener('click', (event) => {
 });
 
 async function updateAppointmentStatus(id, status) {
-  if (!confirm(`Randevu durumunu "${status}" olarak güncellemek istediğinize emin misiniz?`)) return;
+  const result = await Swal.fire({
+    title: "Emin misiniz?",
+    text: `Randevu durumunu "${status}" olarak güncellemek istediğinize emin misiniz?`,
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: "#4daab1",
+    cancelButtonColor: "#64748b",
+    confirmButtonText: "Evet, Güncelle",
+    cancelButtonText: "İptal"
+  });
+
+  if (!result.isConfirmed) return;
+
   try {
     const res = await authFetch(`/api/appointments/${id}/status`, {
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify({ status })
     });
     if (res.ok) {
-      alert("Randevu durumu güncellendi.");
+      Swal.fire({
+        title: "Başarılı!",
+        text: "Randevu durumu güncellendi.",
+        icon: "success",
+        confirmButtonColor: "#4daab1"
+      });
       loadAppointments();
     } else {
-      alert("Güncelleme başarısız.");
+      const data = await res.json();
+      Swal.fire({
+        title: "Hata!",
+        text: data.error || "Güncelleme başarısız.",
+        icon: "error",
+        confirmButtonColor: "#4daab1"
+      });
     }
   } catch (err) {
     console.error(err);
-    alert("Sunucu hatası!");
+    Swal.fire({
+      title: "Hata!",
+      text: "Sunucu hatası oluştu.",
+      icon: "error",
+      confirmButtonColor: "#4daab1"
+    });
   }
 }
 
@@ -706,9 +867,243 @@ document.getElementById("appointmentSearch")?.addEventListener("input", (e) => {
 });
 
 async function deleteAppointment(id) {
-  if (!confirm("Silinsin mi?")) return;
+  const result = await Swal.fire({
+    title: "Emin misiniz?",
+    text: "Bu randevuyu silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonColor: "#ef4444",
+    cancelButtonColor: "#64748b",
+    confirmButtonText: "Evet, Sil",
+    cancelButtonText: "İptal"
+  });
+
+  if (!result.isConfirmed) return;
+
   try {
-    const res = await authFetch(`/api/appointments/${id}`, { method: 'DELETE' });
-    if (res.ok) { alert("Silindi."); loadAppointments(); }
-  } catch (err) { console.error(err); }
+    const res = await authFetch(`/api/appointments/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      Swal.fire({
+        title: "Silindi!",
+        text: "Randevu başarıyla silindi.",
+        icon: "success",
+        confirmButtonColor: "#4daab1"
+      });
+      loadAppointments();
+    } else {
+      const data = await res.json();
+      Swal.fire({
+        title: "Hata!",
+        text: data.error || "Randevu silinemedi.",
+        icon: "error",
+        confirmButtonColor: "#4daab1"
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    Swal.fire({
+      title: "Hata!",
+      text: "Sunucu hatası oluştu.",
+      icon: "error",
+      confirmButtonColor: "#4daab1"
+    });
+  }
+}
+
+// ==========================================
+// BAKİYE VE PARA ÇEKME MODÜLÜ (JS)
+// ==========================================
+
+async function loadFinanceData() {
+  try {
+    // 1. Bakiye istatistiklerini getir
+    const balanceRes = await authFetch('/api/finance/balance');
+    if (!balanceRes.ok) throw new Error("Bakiye bilgileri yüklenemedi");
+    const data = await balanceRes.json();
+    
+    // Değerleri yazdır
+    const earningsEl = document.getElementById('finance-total-earnings');
+    const commEl = document.getElementById('finance-total-commission');
+    const netEl = document.getElementById('finance-net-balance');
+    const wdrawEl = document.getElementById('finance-withdrawable-balance');
+    
+    if (earningsEl) earningsEl.textContent = data.totalEarnings.toFixed(2) + ' ₺';
+    if (commEl) commEl.textContent = (data.totalEarnings * 0.05).toFixed(2) + ' ₺';
+    if (netEl) netEl.textContent = data.balance.toFixed(2) + ' ₺';
+    
+    const withdrawable = data.isWithdrawalDay ? data.balance : 0;
+    if (wdrawEl) wdrawEl.textContent = withdrawable.toFixed(2) + ' ₺';
+    
+    // Çekim günü uyarısı ve form engelleme
+    const noticeEl = document.getElementById('finance-day-notice');
+    const submitBtn = document.getElementById('withdraw-submit-btn');
+    const alertContainer = document.getElementById('withdrawal-alert-container');
+    
+    if (data.isWithdrawalDay) {
+      if (noticeEl) noticeEl.innerHTML = '<span style="color: #10b981;">✅ Bugün Çekim Günü!</span>';
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.style.backgroundColor = '#4daab1';
+        submitBtn.style.cursor = 'pointer';
+      }
+      if (alertContainer) {
+        alertContainer.innerHTML = `
+          <div style="background-color: #d1fae5; border-left: 4px solid #10b981; color: #065f46; padding: 15px; border-radius: 6px; font-size: 1.4rem;">
+            <strong>Bilgi:</strong> Bugün çekim günüdür (Ayın ${data.currentDay}. günü). Çekilebilir bakiyeniz kadar para çekme talebi gönderebilirsiniz.
+          </div>
+        `;
+      }
+    } else {
+      if (noticeEl) noticeEl.innerHTML = `<span style="color: #f43f5e;">❌ Bugün Çekim Günü Değil</span><br>(Çekim günleri: Ayın 10, 20 ve 30'u. Bugün ayın ${data.currentDay}. günü)`;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.style.backgroundColor = '#cbd5e1';
+        submitBtn.style.cursor = 'not-allowed';
+      }
+      if (alertContainer) {
+        alertContainer.innerHTML = `
+          <div style="background-color: #fee2e2; border-left: 4px solid #f43f5e; color: #991b1b; padding: 15px; border-radius: 6px; font-size: 1.4rem;">
+            <strong>Çekim Kısıtlaması:</strong> Para çekme talepleri yalnızca her ayın 10, 20 ve 30. günlerinde yapılabilir. Bugün talep oluşturulamaz.
+          </div>
+        `;
+      }
+    }
+    
+    // 2. Çekim geçmişini yükle
+    await loadWithdrawalsHistory();
+  } catch (err) {
+    console.error("Finans yükleme hatası:", err);
+  }
+}
+
+async function loadWithdrawalsHistory() {
+  const tbody = document.getElementById('withdrawals-history-table');
+  if (!tbody) return;
+  
+  try {
+    const res = await authFetch('/api/finance/withdrawals');
+    if (!res.ok) throw new Error("Çekim geçmişi alınamadı");
+    const list = await res.json();
+    
+    if (list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 20px; color: #94a3b8;">Henüz çekim talebi bulunmuyor.</td></tr>';
+      return;
+    }
+    
+    tbody.innerHTML = list.map(item => {
+      const date = new Date(item.requested_at).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' });
+      const amount = parseFloat(item.amount).toFixed(2) + ' ₺';
+      
+      let statusBadge = '';
+      if (item.status === 'pending') {
+        statusBadge = '<span style="background-color: #fef3c7; color: #d97706; padding: 3px 8px; border-radius: 12px; font-weight: 500;">Bekliyor</span>';
+      } else if (item.status === 'approved') {
+        statusBadge = '<span style="background-color: #d1fae5; color: #059669; padding: 3px 8px; border-radius: 12px; font-weight: 500;">Ödendi</span>';
+      } else {
+        statusBadge = '<span style="background-color: #fee2e2; color: #dc2626; padding: 3px 8px; border-radius: 12px; font-weight: 500;">Reddedildi (İade)</span>';
+      }
+      
+      return `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 10px 5px; color: #475569;">${date}</td>
+          <td style="padding: 10px 5px; font-weight: bold; color: #1e293b;">${amount}</td>
+          <td style="padding: 10px 5px; color: #64748b;">
+            <div style="font-weight: 500;">${item.bank_name}</div>
+            <div style="font-size: 1.1rem; opacity: 0.8;">${item.account_holder} - ${item.iban}</div>
+          </td>
+          <td style="padding: 10px 5px; text-align: center;">${statusBadge}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error(err);
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 20px; color: red;">Hata oluştu.</td></tr>';
+  }
+}
+
+// Para çekme formu gönderim dinleyicisi
+document.getElementById('withdrawal-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const bankName = document.getElementById('withdraw-bank').value;
+  const accountHolder = document.getElementById('withdraw-holder').value;
+  const iban = document.getElementById('withdraw-iban').value;
+  const amount = document.getElementById('withdraw-amount').value;
+  
+  const result = await Swal.fire({
+    title: "Emin misiniz?",
+    text: `${amount} ₺ tutarında çekim talebi oluşturmak istediğinize emin misiniz?`,
+    icon: "question",
+    showCancelButton: true,
+    confirmButtonColor: "#4daab1",
+    cancelButtonColor: "#64748b",
+    confirmButtonText: "Evet, Talep Gönder",
+    cancelButtonText: "İptal"
+  });
+
+  if (!result.isConfirmed) return;
+  
+  try {
+    const res = await authFetch('/api/finance/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ bankName, accountHolder, iban, amount })
+    });
+    
+    const data = await res.json();
+    if (res.ok) {
+      Swal.fire({
+        title: "Başarılı!",
+        text: data.message || "Talebiniz başarıyla gönderildi.",
+        icon: "success",
+        confirmButtonColor: "#4daab1"
+      });
+      document.getElementById('withdrawal-form').reset();
+      loadFinanceData();
+    } else {
+      Swal.fire({
+        title: "Hata!",
+        text: data.error || "Talebiniz gönderilemedi.",
+        icon: "error",
+        confirmButtonColor: "#4daab1"
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    Swal.fire({
+      title: "Hata!",
+      text: "Bir sunucu hatası oluştu!",
+      icon: "error",
+      confirmButtonColor: "#4daab1"
+    });
+  }
+});
+
+async function loadReviewsData() {
+  const tbody = document.getElementById("doctor-reviews-table-body");
+  if (!tbody) return;
+  try {
+    const res = await authFetch('/api/reviews');
+    if (!res.ok) throw new Error("Değerlendirmeler yüklenemedi");
+    const reviews = await res.json();
+    if (reviews.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">Henüz değerlendirme yapılmamış.</td></tr>';
+    } else {
+      tbody.innerHTML = reviews.map(r => {
+        const stars = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
+        const date = new Date(r.created_at).toLocaleDateString('tr-TR');
+        return `
+          <tr style="border-bottom: 1px solid #f1f5f9;">
+            <td style="padding: 12px 15px; font-weight: 600; color: #1e293b;">${r.patient_name || 'Gizli Danışan'}</td>
+            <td style="padding: 12px 15px; color: #475569;">${r.service_name || '-'}</td>
+            <td style="padding: 12px 15px; color: #64748b;">${date}</td>
+            <td style="padding: 12px 15px; text-align: center; color: #f59e0b; font-size: 1.5rem; font-weight: bold;">${stars}</td>
+            <td style="padding: 12px 15px; color: #334155; font-style: italic;">"${r.comment || 'Yorumsuz'}"</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  } catch (err) {
+    console.error(err);
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: red;">Veriler yüklenirken hata oluştu.</td></tr>';
+  }
 }

@@ -170,6 +170,93 @@ async function runMigrations() {
       );
     `);
 
+    // 7. balance columns and tables for clinics, transactions, withdrawals
+    await pool.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS balance DECIMAL(12, 2) DEFAULT 0.00;`);
+    await pool.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS commission_balance DECIMAL(12, 2) DEFAULT 0.00;`);
+    await pool.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS commission_rate DECIMAL(5, 2) DEFAULT 5.00;`);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS transactions (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        appointment_id INTEGER REFERENCES appointments(id) ON DELETE CASCADE,
+        amount DECIMAL(12, 2) NOT NULL,
+        commission DECIMAL(12, 2) NOT NULL,
+        doctor_share DECIMAL(12, 2) NOT NULL,
+        type VARCHAR(50) DEFAULT 'earning',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS withdrawals (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        amount DECIMAL(12, 2) NOT NULL,
+        bank_name VARCHAR(100) NOT NULL,
+        iban VARCHAR(34) NOT NULL,
+        account_holder VARCHAR(100) NOT NULL,
+        status VARCHAR(20) DEFAULT 'pending',
+        requested_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        processed_at TIMESTAMP
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS reviews (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        appointment_id INTEGER UNIQUE REFERENCES appointments(id) ON DELETE CASCADE,
+        rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
+        comment TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+
+    // 8. Geçmiş tamamlanmış randevuları işlemlere ve bakiyelere yansıtma (Backfill)
+    const unbackfilledApps = await pool.query(`
+      SELECT a.*, s.price as service_price 
+      FROM appointments a
+      LEFT JOIN services s ON a.service_id = s.id
+      WHERE a.status = 'Tamamlandı'
+        AND a.id NOT IN (SELECT appointment_id FROM transactions WHERE appointment_id IS NOT NULL)
+      ORDER BY a.id ASC
+    `);
+
+    if (unbackfilledApps.rowCount > 0) {
+      console.log(`${unbackfilledApps.rowCount} adet geçmiş tamamlanmış randevu için bakiye/işlem kaydı oluşturuluyor...`);
+      for (const app of unbackfilledApps.rows) {
+        let price = app.price ? parseFloat(app.price) : 0;
+        if (!price && app.service_price) {
+          price = parseFloat(app.service_price);
+        }
+
+        if (price > 0) {
+          const commission = price * 0.05;
+          const doctorShare = price * 0.95;
+
+          // Kronolojik sırayı bozmamak için randevunun kendi created_at tarihini kullanıyoruz
+          await pool.query(
+            `INSERT INTO transactions (clinic_id, appointment_id, amount, commission, doctor_share, type, created_at)
+             VALUES ($1, $2, $3, $4, $5, 'earning', $6)`,
+            [app.clinic_id, app.id, price, commission, doctorShare, app.created_at || new Date()]
+          );
+
+          // Doktorun kliniğine bakiye ekle (%95)
+          await pool.query(
+            "UPDATE clinics SET balance = balance + $1 WHERE id = $2",
+            [doctorShare, app.clinic_id]
+          );
+
+          // Süper Admin hesabına (%5) komisyon ekle (clinic_id = 1)
+          await pool.query(
+            "UPDATE clinics SET commission_balance = commission_balance + $1 WHERE id = 1",
+            [commission]
+          );
+        }
+      }
+      console.log("Geçmiş veriler başarıyla aktarıldı.");
+    }
+
     console.log("Tüm migrationlar başarıyla tamamlandı.");
   } catch (err) {
     console.error("Migration HATASI:", err);

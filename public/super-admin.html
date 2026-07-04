@@ -581,6 +581,12 @@
         <li onclick="showSection('services-section', this)">
           <ion-icon name="medical-outline"></ion-icon> Ana Site Hizmetler
         </li>
+        <li onclick="showSection('finance-section', this)">
+          <ion-icon name="cash-outline"></ion-icon> Finans ve Komisyonlar
+        </li>
+        <li onclick="showSection('leaderboard-section', this)">
+          <ion-icon name="trophy-outline"></ion-icon> Liderlik Tablosu
+        </li>
         <li onclick="window.location.href = 'index.html'">
           <ion-icon name="globe-outline"></ion-icon> Siteye Git
         </li>
@@ -611,7 +617,7 @@
       <!-- 0. Dashboard (Genel Bakış) -->
       <section id="dashboard-section" class="section-card active">
         <div class="dashboard-stats-grid" style="margin-bottom: 30px">
-          <div class="stat-card" style="border-top: 4px solid #4f46e5">
+          <div class="stat-card" onclick="navigateToSection('clinics-section')" style="border-top: 4px solid #4f46e5; cursor: pointer;">
             <div class="stat-icon" style="background: #eef2ff; color: #4f46e5">
               <ion-icon name="business-outline"></ion-icon>
             </div>
@@ -620,22 +626,55 @@
               <p>Toplam Doktor Sitesi</p>
             </div>
           </div>
-          <div class="stat-card" style="border-top: 4px solid #10b981">
+          <div class="stat-card" onclick="navigateToSection('finance-section')" style="border-top: 4px solid #10b981; cursor: pointer;">
             <div class="stat-icon" style="background: #ecfdf5; color: #10b981">
               <ion-icon name="cash-outline"></ion-icon>
             </div>
             <div class="stat-info">
-              <h3 id="super-monthly-revenue">0 ₺</h3>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <h3 id="super-monthly-revenue" style="margin: 0;">0 ₺</h3>
+                <span id="super-mom-growth" style="font-size: 1.1rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; display: none;">+0%</span>
+              </div>
               <p>Aylık Toplam Ciro</p>
             </div>
           </div>
-          <div class="stat-card" style="border-top: 4px solid #3b82f6">
+          <div class="stat-card" onclick="navigateToSection('finance-section')" style="border-top: 4px solid #3b82f6; cursor: pointer;">
             <div class="stat-icon" style="background: #eff6ff; color: #3b82f6">
               <ion-icon name="people-outline"></ion-icon>
             </div>
             <div class="stat-info">
               <h3 id="super-monthly-apps">0</h3>
               <p>Aylık Toplam Randevu</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-stats-grid" style="margin-bottom: 30px">
+          <div class="stat-card" onclick="navigateToSection('finance-section')" style="border-top: 4px solid #f59e0b; cursor: pointer;">
+            <div class="stat-icon" style="background: #fef3c7; color: #f59e0b">
+              <ion-icon name="wallet-outline"></ion-icon>
+            </div>
+            <div class="stat-info">
+              <h3 id="super-yearly-revenue">0 ₺</h3>
+              <p>Yıllık Toplam Ciro</p>
+            </div>
+          </div>
+          <div class="stat-card" onclick="navigateToSection('finance-section')" style="border-top: 4px solid #6366f1; cursor: pointer;">
+            <div class="stat-icon" style="background: #e0e7ff; color: #6366f1">
+              <ion-icon name="ribbon-outline"></ion-icon>
+            </div>
+            <div class="stat-info">
+              <h3 id="super-yearly-commission">0 ₺</h3>
+              <p>Yıllık Toplam Komisyon</p>
+            </div>
+          </div>
+          <div class="stat-card" onclick="navigateToSection('finance-section')" style="border-top: 4px solid #14b8a6; cursor: pointer;">
+            <div class="stat-icon" style="background: #ccfbf1; color: #14b8a6">
+              <ion-icon name="ticket-outline"></ion-icon>
+            </div>
+            <div class="stat-info">
+              <h3 id="super-average-ticket">0 ₺</h3>
+              <p>Ortalama Seans Ücreti</p>
             </div>
           </div>
         </div>
@@ -908,6 +947,164 @@
         </div>
       </section>
 
+      <!-- 5. Finans ve Komisyonlar -->
+      <section id="finance-section" class="section-card" style="background: #ffffff; border-radius: 12px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+        <div style="margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
+          <h3 style="margin: 0; color: #1e293b; font-size: 2.2rem; display: flex; align-items: center; gap: 10px;">
+            <ion-icon name="cash-outline" style="color: #10b981;"></ion-icon> Finans ve Komisyon Yönetimi
+          </h3>
+        </div>
+
+        <!-- Finans İstatistik Kartları -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 30px;">
+          
+          <div style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.2);">
+            <span style="font-size: 1.4rem; font-weight: 500; opacity: 0.9;">Kullanılabilir Komisyon Bakiyesi</span>
+            <h3 id="super-finance-balance" style="font-size: 2.8rem; margin: 10px 0 0 0; font-weight: 700;">0.00 ₺</h3>
+            <p style="font-size: 1.1rem; margin: 5px 0 0 0; opacity: 0.8;">Sistemde birikmiş çekilebilir komisyon</p>
+          </div>
+
+          <div style="background: white; border: 1px solid #e2e8f0; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+            <span style="font-size: 1.4rem; font-weight: 500; color: #64748b;">Toplam Kesilen Komisyon (Ciro)</span>
+            <h3 id="super-finance-total" style="font-size: 2.8rem; margin: 10px 0 0 0; font-weight: 700; color: #1e293b;">0.00 ₺</h3>
+            <p style="font-size: 1.1rem; margin: 5px 0 0 0; color: #94a3b8;">Bugüne kadar kesilen toplam pay (%5)</p>
+          </div>
+
+          <div style="background: white; border: 1px solid #e2e8f0; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+            <span style="font-size: 1.4rem; font-weight: 500; color: #64748b;">Bekleyen Çekim Talebi</span>
+            <h3 id="super-finance-pending" style="font-size: 2.8rem; margin: 10px 0 0 0; font-weight: 700; color: #d97706;">0</h3>
+            <p style="font-size: 1.1rem; margin: 5px 0 0 0; color: #94a3b8;">Onay bekleyen doktor çekim talepleri</p>
+          </div>
+
+          <div style="background: white; border: 1px solid #e2e8f0; padding: 25px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+            <span style="font-size: 1.4rem; font-weight: 500; color: #64748b;">Toplam Ödenen Doktor Bakiyesi</span>
+            <h3 id="super-finance-withdrawn" style="font-size: 2.8rem; margin: 10px 0 0 0; font-weight: 700; color: #3b82f6;">0.00 ₺</h3>
+            <p style="font-size: 1.1rem; margin: 5px 0 0 0; color: #94a3b8;">Doktorlara transferi onaylanan toplam tutar</p>
+          </div>
+
+        </div>
+
+        <!-- Bekleyen Talepler Listesi -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px; margin-bottom: 30px;">
+          <h4 style="margin-top: 0; color: #1e293b; font-size: 1.8rem; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+            <ion-icon name="time-outline" style="color: #d97706;"></ion-icon> Bekleyen Çekim Talepleri
+          </h4>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 1.4rem; background: white; border-radius: 8px; border: 1px solid #e2e8f0;">
+              <thead>
+                <tr style="border-bottom: 2px solid #e2e8f0; background: #f1f5f9; color: #475569;">
+                  <th style="padding: 12px 15px;">Doktor / Klinik</th>
+                  <th style="padding: 12px 15px;">Tutar</th>
+                  <th style="padding: 12px 15px;">Banka / Alıcı / IBAN</th>
+                  <th style="padding: 12px 15px;">Talep Tarihi</th>
+                  <th style="padding: 12px 15px; text-align: center;">İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="super-pending-withdrawals-table">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">Yükleniyor...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Klinik Bazlı Finans Raporları (Detaylı Takip) -->
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px; margin-bottom: 30px;">
+          <h4 style="margin-top: 0; color: #1e293b; font-size: 1.8rem; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+            <ion-icon name="people-outline" style="color: #10b981;"></ion-icon> Doktor / Klinik Finansal Performans Raporu
+          </h4>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 1.4rem;">
+              <thead>
+                <tr style="border-bottom: 2px solid #e2e8f0; background: #f8fafc; color: #475569;">
+                  <th style="padding: 12px 15px;">Doktor / Klinik</th>
+                  <th style="padding: 12px 15px; text-align: center;">Komisyon Oranı</th>
+                  <th style="padding: 12px 15px; text-align: center;">Toplam Randevu</th>
+                  <th style="padding: 12px 15px; text-align: right;">Toplam Ciro</th>
+                  <th style="padding: 12px 15px; text-align: right;">Kesilen Komisyon</th>
+                  <th style="padding: 12px 15px; text-align: right;">Orta. Seans / LTV</th>
+                  <th style="padding: 12px 15px; text-align: center;">İptal / Katılmama</th>
+                  <th style="padding: 12px 15px; text-align: center;">Memnuniyet</th>
+                  <th style="padding: 12px 15px; text-align: right;">Güncel Bakiye</th>
+                  <th style="padding: 12px 15px; text-align: right;">Toplam Ödenen</th>
+                </tr>
+              </thead>
+              <tbody id="super-clinics-finance-table">
+                <tr>
+                  <td colspan="10" style="text-align: center; padding: 20px; color: #94a3b8;">Yükleniyor...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tüm Çekim Talepleri Geçmişi -->
+        <div style="background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px;">
+          <h4 style="margin-top: 0; color: #1e293b; font-size: 1.8rem; margin-bottom: 15px; display: flex; align-items: center; gap: 8px;">
+            <ion-icon name="list-outline" style="color: #3b82f6;"></ion-icon> Tüm Çekim Talepleri Geçmişi
+          </h4>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 1.4rem;">
+              <thead>
+                <tr style="border-bottom: 2px solid #e2e8f0; color: #64748b;">
+                  <th style="padding: 12px 10px;">Doktor / Klinik</th>
+                  <th style="padding: 12px 10px;">Tutar</th>
+                  <th style="padding: 12px 10px;">Banka / IBAN</th>
+                  <th style="padding: 12px 10px;">İşlem Tarihi</th>
+                  <th style="padding: 12px 10px; text-align: center;">Durum</th>
+                </tr>
+              </thead>
+              <tbody id="super-withdrawals-history-table">
+                <tr>
+                  <td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">Yükleniyor...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Terapist Liderlik Tablosu (Leaderboard) -->
+      <section id="leaderboard-section" class="section-card" style="background: #ffffff; border-radius: 12px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);">
+        <div style="margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
+          <h3 style="margin: 0; color: #1e293b; font-size: 2.2rem; display: flex; align-items: center; gap: 10px;">
+            <ion-icon name="trophy-outline" style="color: #f59e0b;"></ion-icon> Terapist Liderlik Tablosu & Benchmarking
+          </h3>
+          <p style="font-size: 1.3rem; color: #64748b; margin-top: 5px;">Platform genelinde aktif klinikleri; Memnuniyet (%40), Danışan Elde Tutma (%30) ve Ciro (%30) ağırlıklarıyla puanlayarak sıralar.</p>
+        </div>
+
+        <!-- İlk 3 Doktor Öne Çıkarım Kartları (Podium) -->
+        <div id="leaderboard-podium" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 35px; align-items: end;">
+          <!-- JS tarafından dinamik doldurulacak -->
+        </div>
+
+        <!-- Performans Detay Listesi -->
+        <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+          <h4 style="margin-top: 0; margin-bottom: 20px; color: #1e293b; font-size: 1.6rem; font-weight: 700;">Detaylı Performans Benchmarking Raporu</h4>
+          <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 1.4rem;">
+              <thead>
+                <tr style="border-bottom: 2px solid #e2e8f0; background: #f8fafc; color: #475569;">
+                  <th style="padding: 12px 15px; text-align: center; width: 60px;">Sıra</th>
+                  <th style="padding: 12px 15px;">Doktor / Klinik</th>
+                  <th style="padding: 12px 15px; text-align: center; width: 220px;">Performans Skoru (0-100)</th>
+                  <th style="padding: 12px 15px; text-align: center;">Memnuniyet</th>
+                  <th style="padding: 12px 15px; text-align: center;">Hastayı Elde Tutma (Retention)</th>
+                  <th style="padding: 12px 15px; text-align: right;">Toplam Ciro</th>
+                  <th style="padding: 12px 15px; text-align: center;">Toplam Seans</th>
+                </tr>
+              </thead>
+              <tbody id="super-leaderboard-table-body">
+                <tr>
+                  <td colspan="7" style="text-align: center; padding: 30px; color: #94a3b8;">Liderlik verileri yükleniyor...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <script
@@ -954,12 +1151,26 @@
         if (sectionId === "dashboard-section") loadSuperDashboard();
         if (sectionId === "clinics-section") loadClinics();
         if (sectionId === "requests-section") loadRequests();
+        if (sectionId === "finance-section") loadSuperFinance();
+        if (sectionId === "leaderboard-section") loadLeaderboard();
         if (
           sectionId === "site-settings-section" ||
           sectionId === "site-content-section"
         )
           loadMainSiteData();
       }
+
+      window.navigateToSection = function(sectionId) {
+        let targetEl = null;
+        if (sectionId === "clinics-section") {
+          targetEl = document.querySelector(".sidebar-menu li[onclick*='clinics-section']");
+        } else if (sectionId === "finance-section") {
+          targetEl = document.querySelector(".sidebar-menu li[onclick*='finance-section']");
+        }
+        if (targetEl) {
+          showSection(sectionId, targetEl);
+        }
+      };
 
       // --- YENİ DOKTOR SİTESİ EKLEME MODAL ---
       async function showAddClinicModal() {
@@ -1039,6 +1250,35 @@
             ) + " ₺";
           document.getElementById("super-monthly-apps").textContent =
             data.overallStats.monthly_apps || 0;
+
+          const elGrowth = document.getElementById("super-mom-growth");
+          if (elGrowth) {
+            const val = data.overallStats.momGrowth || 0;
+            if (val > 0) {
+              elGrowth.textContent = "+" + val.toFixed(1) + "%";
+              elGrowth.style.backgroundColor = "#d1fae5";
+              elGrowth.style.color = "#065f46";
+              elGrowth.style.display = "inline-block";
+            } else if (val < 0) {
+              elGrowth.textContent = val.toFixed(1) + "%";
+              elGrowth.style.backgroundColor = "#fee2e2";
+              elGrowth.style.color = "#991b1b";
+              elGrowth.style.display = "inline-block";
+            } else {
+              elGrowth.textContent = "0%";
+              elGrowth.style.backgroundColor = "#f1f5f9";
+              elGrowth.style.color = "#475569";
+              elGrowth.style.display = "inline-block";
+            }
+          }
+
+          const yearlyRev = parseFloat(data.overallStats.yearly_revenue || 0);
+          document.getElementById("super-yearly-revenue").textContent =
+            yearlyRev.toLocaleString("tr-TR") + " ₺";
+          document.getElementById("super-yearly-commission").textContent =
+            (yearlyRev * 0.05).toLocaleString("tr-TR") + " ₺";
+          document.getElementById("super-average-ticket").textContent =
+            parseFloat(data.overallStats.averageTicket || 0).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " ₺";
 
           const tableBody = document.getElementById(
             "super-clinic-performance-table",
@@ -1784,6 +2024,402 @@
           }
         } catch (err) {
           Swal.fire("Hata", "Silinemedi", "error");
+        }
+      }
+
+      // ==========================================
+      // SÜPER ADMİN BAKİYE VE PARA ÇEKME MODÜLÜ (JS)
+      // ==========================================
+
+      async function changeCommissionRate(clinicId, clinicName, currentRate) {
+        const { value: newRate } = await Swal.fire({
+          title: clinicName,
+          text: "Yeni komisyon oranını girin (% 0 - 100):",
+          input: "number",
+          inputValue: currentRate,
+          inputAttributes: {
+            min: 0,
+            max: 100,
+            step: 0.1
+          },
+          showCancelButton: true,
+          confirmButtonText: "Güncelle",
+          cancelButtonText: "Vazgeç",
+          confirmButtonColor: "#3b82f6",
+          inputValidator: (value) => {
+            if (!value || isNaN(parseFloat(value)) || parseFloat(value) < 0 || parseFloat(value) > 100) {
+              return "Lütfen 0 ile 100 arasında geçerli bir değer girin!";
+            }
+          }
+        });
+
+        if (newRate !== undefined) {
+          try {
+            const res = await fetch(`/api/super-admin/clinics/${clinicId}/commission-rate`, {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+              },
+              body: JSON.stringify({ commissionRate: parseFloat(newRate) })
+            });
+
+            const data = await res.json();
+            if (res.ok) {
+              Swal.fire("Başarılı", data.message, "success");
+              loadSuperFinance();
+            } else {
+              Swal.fire("Hata", data.error || "Güncelleme yapılamadı", "error");
+            }
+          } catch (err) {
+            console.error(err);
+            Swal.fire("Hata", "Bağlantı hatası oluştu", "error");
+          }
+        }
+      }
+
+      async function loadSuperFinance() {
+        try {
+          // 1. İstatistikleri yükle
+          const statsRes = await fetch("/api/super-admin/finance/stats", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (!statsRes.ok) throw new Error("İstatistikler yüklenemedi");
+          const stats = await statsRes.json();
+
+          document.getElementById("super-finance-balance").textContent = stats.commissionBalance.toFixed(2) + ' ₺';
+          document.getElementById("super-finance-total").textContent = stats.totalCommissions.toFixed(2) + ' ₺';
+          document.getElementById("super-finance-pending").textContent = stats.pendingCount;
+          document.getElementById("super-finance-withdrawn").textContent = stats.totalWithdrawn.toFixed(2) + ' ₺';
+
+          // 2. Talepleri yükle
+          const withdrawalsRes = await fetch("/api/super-admin/finance/withdrawals", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (!withdrawalsRes.ok) throw new Error("Talepler yüklenemedi");
+          const withdrawals = await withdrawalsRes.json();
+
+          const pendingTbody = document.getElementById("super-pending-withdrawals-table");
+          const historyTbody = document.getElementById("super-withdrawals-history-table");
+
+          const pendingList = withdrawals.filter(w => w.status === 'pending');
+          const historyList = withdrawals.filter(w => w.status !== 'pending');
+
+          // Bekleyen talepler tablosu
+          if (pendingTbody) {
+            if (pendingList.length === 0) {
+              pendingTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">Bekleyen para çekme talebi bulunmuyor.</td></tr>';
+            } else {
+              pendingTbody.innerHTML = pendingList.map(w => {
+                const date = new Date(w.requested_at).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                return `
+                  <tr style="border-bottom: 1px solid #e2e8f0;">
+                    <td style="padding: 12px 15px; font-weight: 600;">
+                      ${w.clinic_name}
+                      <div style="font-size: 1.1rem; color: #64748b; font-weight: normal;">@${w.clinic_subdomain}</div>
+                    </td>
+                    <td style="padding: 12px 15px; font-weight: bold; color: #1e293b;">${parseFloat(w.amount).toFixed(2)} ₺</td>
+                    <td style="padding: 12px 15px;">
+                      <div style="font-weight: 500;">${w.bank_name}</div>
+                      <div style="font-size: 1.2rem; color: #475569;">${w.account_holder}</div>
+                      <div style="font-family: monospace; font-size: 1.2rem; color: #64748b;">${w.iban}</div>
+                    </td>
+                    <td style="padding: 12px 15px; color: #64748b;">${date}</td>
+                    <td style="padding: 12px 15px; text-align: center; white-space: nowrap;">
+                      <button onclick="approveWithdrawal(${w.id})" style="background: #10b981; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: 600; cursor: pointer; margin-right: 5px; font-size: 1.2rem;">Onayla</button>
+                      <button onclick="rejectWithdrawal(${w.id})" style="background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 1.2rem;">Reddet</button>
+                    </td>
+                  </tr>
+                `;
+              }).join('');
+            }
+          }
+
+          // Geçmiş talepler tablosu
+          if (historyTbody) {
+            if (historyList.length === 0) {
+              historyTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">İşlem geçmişi bulunmuyor.</td></tr>';
+            } else {
+              historyTbody.innerHTML = historyList.map(w => {
+                const date = w.processed_at 
+                  ? new Date(w.processed_at).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short', year: 'numeric' })
+                  : '-';
+                const amount = parseFloat(w.amount).toFixed(2) + ' ₺';
+                
+                let badge = '';
+                if (w.status === 'approved') {
+                  badge = '<span style="background-color: #d1fae5; color: #065f46; padding: 3px 8px; border-radius: 12px; font-weight: 500; font-size: 1.2rem;">Ödendi</span>';
+                } else {
+                  badge = '<span style="background-color: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 12px; font-weight: 500; font-size: 1.2rem;">Reddedildi (İade)</span>';
+                }
+
+                return `
+                  <tr style="border-bottom: 1px solid #f1f5f9;">
+                    <td style="padding: 12px 10px;">
+                      <div style="font-weight: 500;">${w.clinic_name}</div>
+                      <div style="font-size: 1.1rem; color: #64748b;">@${w.clinic_subdomain}</div>
+                    </td>
+                    <td style="padding: 12px 10px; font-weight: bold; color: #1e293b;">${amount}</td>
+                    <td style="padding: 12px 10px; color: #64748b;">
+                      <div>${w.bank_name}</div>
+                      <div style="font-size: 1.1rem; font-family: monospace;">${w.iban}</div>
+                    </td>
+                    <td style="padding: 12px 10px; color: #64748b;">${date}</td>
+                    <td style="padding: 12px 10px; text-align: center;">${badge}</td>
+                  </tr>
+                `;
+              }).join('');
+            }
+          }
+
+          // 3. Klinik Finans Raporlarını Yükle
+          const clinicsRes = await fetch("/api/super-admin/finance/clinics", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (!clinicsRes.ok) throw new Error("Klinik finans raporları yüklenemedi");
+          const clinics = await clinicsRes.json();
+
+          const clinicsTbody = document.getElementById("super-clinics-finance-table");
+          if (clinicsTbody) {
+            if (clinics.length === 0) {
+              clinicsTbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 20px; color: #94a3b8;">Finansal işlem geçmişi olan klinik bulunmamaktadır.</td></tr>';
+            } else {
+              clinicsTbody.innerHTML = clinics.map(c => {
+                const totalRevenue = parseFloat(c.total_revenue || 0).toFixed(2);
+                const totalCommission = parseFloat(c.total_commission || 0).toFixed(2);
+                const balance = parseFloat(c.balance || 0).toFixed(2);
+                const totalWithdrawn = parseFloat(c.total_withdrawn || 0).toFixed(2);
+                const commissionRate = parseFloat(c.commission_rate || 5.00).toFixed(2);
+                const avgTicket = parseFloat(c.average_ticket || 0).toFixed(1);
+                const ltv = parseFloat(c.ltv || 0).toFixed(1);
+                const cancelRate = parseFloat(c.cancellation_rate || 0).toFixed(1);
+                const noShowRate = parseFloat(c.no_show_rate || 0).toFixed(1);
+                const avgRating = parseFloat(c.avg_rating || 0).toFixed(1);
+                const reviewsCount = parseInt(c.reviews_count || 0);
+
+                const ratingHtml = reviewsCount > 0 
+                  ? `<span style="color:#f59e0b; font-weight:600;">★ ${avgRating}</span> <span style="font-size:1.1rem; color:#64748b;">(${reviewsCount})</span>` 
+                  : '<span style="color:#94a3b8; font-size:1.2rem;">Yorum yok</span>';
+
+                return `
+                  <tr style="border-bottom: 1px solid #f1f5f9;">
+                    <td style="padding: 12px 15px; font-weight: 600; color: #1e293b;">
+                      ${c.name}
+                      <div style="font-size: 1.1rem; color: #64748b; font-weight: normal;">@${c.subdomain}</div>
+                    </td>
+                    <td style="padding: 12px 15px; text-align: center;">
+                      <div style="display: flex; align-items: center; justify-content: center; gap: 5px;">
+                        <span style="font-weight: 600;">% ${commissionRate}</span>
+                        <button onclick="changeCommissionRate(${c.id}, '${c.name}', ${c.commission_rate})" style="background: none; border: none; color: #3b82f6; cursor: pointer; display: flex; align-items: center; padding: 2px;">
+                          <ion-icon name="create-outline" style="font-size: 1.6rem;"></ion-icon>
+                        </button>
+                      </div>
+                    </td>
+                    <td style="padding: 12px 15px; text-align: center; font-weight: 500; color: #475569;">${c.total_appointments}</td>
+                    <td style="padding: 12px 15px; text-align: right; font-weight: bold; color: #0f172a;">${totalRevenue} ₺</td>
+                    <td style="padding: 12px 15px; text-align: right; font-weight: bold; color: #10b981;">${totalCommission} ₺</td>
+                    <td style="padding: 12px 15px; text-align: right; font-size: 1.3rem; line-height: 1.4;">
+                      <div style="font-weight: bold; color: #14b8a6;">Orta: ${avgTicket} ₺</div>
+                      <div style="font-weight: bold; color: #3b82f6;">LTV: ${ltv} ₺</div>
+                    </td>
+                    <td style="padding: 12px 15px; text-align: center; font-size: 1.3rem;">
+                      <span style="color:#ef4444; font-weight: 600;">% ${cancelRate}</span> / 
+                      <span style="color:#f97316; font-weight: 600;">% ${noShowRate}</span>
+                    </td>
+                    <td style="padding: 12px 15px; text-align: center; font-size: 1.3rem;">${ratingHtml}</td>
+                    <td style="padding: 12px 15px; text-align: right; font-weight: bold; color: #d97706;">${balance} ₺</td>
+                    <td style="padding: 12px 15px; text-align: right; font-weight: bold; color: #3b82f6;">${totalWithdrawn} ₺</td>
+                  </tr>
+                `;
+              }).join('');
+            }
+          }
+
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function loadLeaderboard() {
+        try {
+          const res = await fetch("/api/super-admin/leaderboard", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (!res.ok) throw new Error("Liderlik tablosu verileri yüklenemedi.");
+          const clinics = await res.json();
+
+          const podiumDiv = document.getElementById("leaderboard-podium");
+          if (podiumDiv) {
+            if (clinics.length === 0) {
+              podiumDiv.innerHTML = '<div style="text-align: center; color: #94a3b8; width: 100%; grid-column: span 3; padding: 20px;">Liderlik verisi bulunmuyor.</div>';
+            } else {
+              const top1 = clinics[0];
+              const top2 = clinics[1] || null;
+              const top3 = clinics[2] || null;
+
+              let podiumHtml = "";
+
+              if (top2) {
+                podiumHtml += `
+                  <div style="background: white; border: 2px solid #cbd5e1; border-radius: 12px; padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); height: 85%;">
+                    <div style="width: 48px; height: 48px; border-radius: 50%; background: #e2e8f0; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: bold; margin-bottom: 10px; border: 2px solid #cbd5e1;">2</div>
+                    <h4 style="margin: 5px 0 2px 0; font-size: 1.6rem; color: #1e293b;">${top2.name}</h4>
+                    <span style="font-size: 1.2rem; color: #64748b; margin-bottom: 10px;">@${top2.subdomain}</span>
+                    <div style="background: #cbd5e1; color: #334155; font-weight: bold; padding: 4px 12px; border-radius: 20px; font-size: 1.3rem; margin-bottom: 10px;">Skor: ${top2.performance_score}</div>
+                    <div style="font-size: 1.1rem; color: #64748b; line-height: 1.4;">
+                      <div>Memnuniyet: ★ ${top2.avg_rating.toFixed(1)}</div>
+                      <div>Retention: % ${top2.retention_rate}</div>
+                    </div>
+                  </div>
+                `;
+              }
+
+              if (top1) {
+                podiumHtml += `
+                  <div style="background: #fffbeb; border: 3px solid #f59e0b; border-radius: 12px; padding: 25px; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 10px 15px -3px rgba(245, 158, 11, 0.1); transform: scale(1.05); z-index: 2;">
+                    <div style="width: 60px; height: 60px; border-radius: 50%; background: #fef3c7; color: #d97706; display: flex; align-items: center; justify-content: center; font-size: 2.8rem; font-weight: bold; margin-bottom: 12px; border: 3px solid #f59e0b;">👑</div>
+                    <h4 style="margin: 5px 0 2px 0; font-size: 1.8rem; color: #78350f; font-weight: 800;">${top1.name}</h4>
+                    <span style="font-size: 1.2rem; color: #b45309; margin-bottom: 15px; font-weight: 500;">@${top1.subdomain}</span>
+                    <div style="background: #f59e0b; color: white; font-weight: bold; padding: 6px 18px; border-radius: 20px; font-size: 1.5rem; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(245, 158, 11, 0.2);">Skor: ${top1.performance_score}</div>
+                    <div style="font-size: 1.2rem; color: #b45309; line-height: 1.4; font-weight: 500;">
+                      <div>Memnuniyet: ★ ${top1.avg_rating.toFixed(1)}</div>
+                      <div>Retention: % ${top1.retention_rate}</div>
+                    </div>
+                  </div>
+                `;
+              }
+
+              if (top3) {
+                podiumHtml += `
+                  <div style="background: white; border: 2px solid #cbd5e1; border-radius: 12px; padding: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); height: 80%; border-color: #fed7aa;">
+                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #ffedd5; color: #c2410c; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: bold; margin-bottom: 10px; border: 2px solid #fdba74;">3</div>
+                    <h4 style="margin: 5px 0 2px 0; font-size: 1.5rem; color: #1e293b;">${top3.name}</h4>
+                    <span style="font-size: 1.2rem; color: #64748b; margin-bottom: 10px;">@${top3.subdomain}</span>
+                    <div style="background: #ffedd5; color: #c2410c; font-weight: bold; padding: 4px 12px; border-radius: 20px; font-size: 1.2rem; margin-bottom: 10px;">Skor: ${top3.performance_score}</div>
+                    <div style="font-size: 1.1rem; color: #64748b; line-height: 1.4;">
+                      <div>Memnuniyet: ★ ${top3.avg_rating.toFixed(1)}</div>
+                      <div>Retention: % ${top3.retention_rate}</div>
+                    </div>
+                  </div>
+                `;
+              }
+
+              podiumDiv.innerHTML = podiumHtml;
+            }
+          }
+
+          const tbody = document.getElementById("super-leaderboard-table-body");
+          if (tbody) {
+            if (clinics.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 20px; color: #94a3b8;">Veri bulunmuyor.</td></tr>';
+            } else {
+              tbody.innerHTML = clinics.map((c, index) => {
+                const ciro = parseFloat(c.total_revenue || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' ₺';
+                const avgRating = c.avg_rating ? c.avg_rating.toFixed(1) : '0.0';
+                
+                let rankBadge = `${index + 1}`;
+                if (index === 0) rankBadge = '<span style="background: #f59e0b; color: white; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: bold; font-size: 1.2rem;">1</span>';
+                if (index === 1) rankBadge = '<span style="background: #94a3b8; color: white; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: bold; font-size: 1.2rem;">2</span>';
+                if (index === 2) rankBadge = '<span style="background: #c2410c; color: white; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: bold; font-size: 1.2rem;">3</span>';
+
+                let barColor = '#3b82f6';
+                if (c.performance_score >= 85) barColor = '#10b981';
+                else if (c.performance_score < 60) barColor = '#ef4444';
+
+                return `
+                  <tr style="border-bottom: 1px solid #f1f5f9;">
+                    <td style="padding: 12px 15px; text-align: center; font-weight: bold;">${rankBadge}</td>
+                    <td style="padding: 12px 15px; font-weight: 600; color: #1e293b;">
+                      ${c.name}
+                      <div style="font-size: 1.1rem; color: #64748b; font-weight: normal;">@${c.subdomain}</div>
+                    </td>
+                    <td style="padding: 12px 15px;">
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="flex: 1; background: #e2e8f0; height: 8px; border-radius: 4px; overflow: hidden;">
+                          <div style="background: ${barColor}; width: ${c.performance_score}%; height: 100%; border-radius: 4px;"></div>
+                        </div>
+                        <span style="font-weight: 700; color: #1e293b; font-size: 1.3rem;">${c.performance_score}</span>
+                      </div>
+                    </td>
+                    <td style="padding: 12px 15px; text-align: center;">
+                      <span style="color: #f59e0b; font-weight: bold;">★ ${avgRating}</span>
+                      <span style="color: #64748b; font-size: 1.1rem;">(${c.total_reviews} Yorum)</span>
+                    </td>
+                    <td style="padding: 12px 15px; text-align: center; font-weight: 600; color: #475569;">% ${c.retention_rate}</td>
+                    <td style="padding: 12px 15px; text-align: right; font-weight: bold; color: #0f172a;">${ciro}</td>
+                    <td style="padding: 12px 15px; text-align: center; font-weight: 500; color: #64748b;">${c.completed_count} Seans</td>
+                  </tr>
+                `;
+              }).join('');
+            }
+          }
+
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function approveWithdrawal(id) {
+        const result = await Swal.fire({
+          title: "Onaylıyor musunuz?",
+          text: "Bu para çekme talebini onaylıyor musunuz? (Doktora ödemeyi yaptığınızdan emin olun)",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#10b981",
+          cancelButtonColor: "#64748b",
+          confirmButtonText: "Evet, Onayla (Ödeme Yapıldı)",
+          cancelButtonText: "İptal"
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+          const res = await fetch(`/api/super-admin/withdrawals/${id}/approve`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const data = await res.json();
+          if (res.ok) {
+            Swal.fire("Başarılı!", data.message, "success");
+            loadSuperFinance();
+          } else {
+            Swal.fire("Hata", data.error, "error");
+          }
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Hata", "İşlem gerçekleştirilemedi.", "error");
+        }
+      }
+
+      async function rejectWithdrawal(id) {
+        const result = await Swal.fire({
+          title: "Emin misiniz?",
+          text: "Bu para çekme talebini reddetmek istediğinize emin misiniz? Çekim tutarı doktorun kliniğine geri iade edilecektir.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#ef4444",
+          cancelButtonColor: "#64748b",
+          confirmButtonText: "Evet, Reddet ve İade Et",
+          cancelButtonText: "İptal"
+        });
+
+        if (!result.isConfirmed) return;
+
+        try {
+          const res = await fetch(`/api/super-admin/withdrawals/${id}/reject`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          const data = await res.json();
+          if (res.ok) {
+            Swal.fire("Reddedildi", data.message, "info");
+            loadSuperFinance();
+          } else {
+            Swal.fire("Hata", data.error, "error");
+          }
+        } catch (err) {
+          console.error(err);
+          Swal.fire("Hata", "İşlem gerçekleştirilemedi.", "error");
         }
       }
 
