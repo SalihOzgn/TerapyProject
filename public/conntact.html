@@ -260,6 +260,10 @@
             </li>
 
             <li class="navbar-item">
+              <a href="blog.html" class="navbar-link title-md">Blog & Videolar</a>
+            </li>
+
+            <li class="navbar-item">
               <a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a>
             </li>
             <li class="navbar-item">
@@ -416,88 +420,41 @@
           data-wow-duration="1s"
         >
           <div class="details wow animate__animated animate__fadeInLeft">
-            <span data-i18n="contact_info_title">İletişim Bilgileri</span>
-            <img src="./assets/images/fast-terapi-logo.png" alt="Fast Terapi Logo" style="height: 90px; margin-bottom: 20px;">
-            <div>
-              <i class="fal fa-map"></i>
-              <p data-i18n="address_label">Turgut Özal Caddesi, Adana, Çukurova</p>
+            <span data-i18n="contact_info_title" style="font-size: 1.4rem; font-weight: 700; color: var(--verdigris); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 10px;">İletişim Bilgileri</span>
+            <img src="./assets/images/fast-terapi-logo.png" alt="Fast Terapi Logo" style="height: 60px; margin-bottom: 30px; object-fit: contain;">
+
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+              <i class="fa-solid fa-location-dot" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
+              <p data-i18n="address_label" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">Turgut Özal Caddesi, Adana, Çukurova</p>
             </div>
 
-            <div>
-              <i class="far fa-envelope"></i>
-              <p>contact@fastterapi.com</p>
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+              <i class="fa-solid fa-envelope" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
+              <p style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">contact@fastterapi.com</p>
             </div>
 
-            <div>
-              <i class="fas fa-phone"></i>
-              <p>+1 234 567 890</p>
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+              <i class="fa-solid fa-phone" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
+              <p style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">+1 234 567 890</p>
             </div>
 
-            <div>
-              <i class="far fa-clock"></i>
-              <p data-i18n="contact_hours">Pazartesi - Cumartesi: 9:00 - 18:00</p>
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+              <i class="fa-solid fa-clock" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
+              <p data-i18n="contact_hours" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">Pazartesi - Cumartesi: 9:00 - 18:00</p>
             </div>
           </div>
+
           <div class="map wow animate__animated animate__fadeInRight">
             <iframe
               src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d1157.523366147937!2d35.30177791630686!3d37.046877622507076!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1str!2str!4v1771692255911!5m2!1str!2str"
               width="600"
               height="450"
-              style="border: 0"
+              style="border: 0; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.06);"
               allowfullscreen=""
               loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"
             ></iframe>
           </div>
-        </section>
-
-        <section
-          id="contact-form"
-          class="section-p1"
-          data-wow-delay="0.5s"
-          data-wow-duration="1s"
-        >
-          <div
-            id="form-details"
-            class="contact-form wow animate__animated animate__fadeInUp"
-          >
-            <span data-i18n="contact_leave_msg">Mesaj Bırakın</span>
-            <h3 data-i18n="contact_feedback_title">Geri Bildirimlerinize Değer Veriyoruz</h3>
-            <form id="contact-form">
-              <input type="text" id="name" placeholder="Adınız" data-i18n="form_name" />
-              <input type="email" id="email" placeholder="E-postanız" data-i18n="form_email" />
-              <textarea id="message" placeholder="Mesajınız" data-i18n="form_message"></textarea>
-              <button id="submit-button" type="submit" data-i18n="form_send">Gönder</button>
-            </form>
-          </div>
-          <!--<div class="people-container wow animate__animated animate__fadeInUp">
-            <h1>Deneyimli Terapistlerimizle Tanışın</h1>
-            <div class="people">
-              <img src="./assets/images/doctor3.avif" alt="Terapist 1" />
-              <p>
-                <span>Dr. Jessica Smith</span> - Klinik Psikolog <br />
-                Telefon: +1 234 567 890 <br />
-                E-posta: jessica.smith@therapyhub.com
-              </p>
-            </div>
-            <div class="people">
-              <img src="./assets/images/doctor2.avif" alt="Terapist 2" />
-              <p>
-                <span>Dr. Michael Johnson</span> - Evlilik ve Aile Terapisti
-                <br />
-                Telefon: +1 243 509 867 <br />
-                E-posta: michael.johnson@therapyhub.com
-              </p>
-            </div>
-            <div class="people">
-              <img src="./assets/images/doctor1.avif" alt="Terapist 3" />
-              <p>
-                <span>Dr. Emily Brown</span> - Çocuk ve Ergen Terapisti <br />
-                Telefon: +1 324 765 909 <br />
-                E-posta: emily.brown@therapyhub.com
-              </p>
-            </div>
-          </div>-->
         </section>
       </article>
     </main>

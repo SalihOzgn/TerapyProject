@@ -20,6 +20,15 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("surname").value = user.surname || "";
         document.getElementById("email").value = user.email || "";
         document.getElementById("phone").value = user.phone || "";
+
+        // Doktor resmi bölümü
+        if (user.role === 'admin' && user.clinic_id !== 1) {
+          const docSection = document.getElementById("doctorImageSection");
+          const preview = document.getElementById("doctorProfilePreview");
+          if (docSection) docSection.style.display = "block";
+          if (user.doctor_image_path && preview) preview.src = user.doctor_image_path;
+        }
+
       } else if (response.status === 403) {
         // Token expired or invalid
         localStorage.clear();
@@ -28,6 +37,46 @@ document.addEventListener("DOMContentLoaded", async function () {
     } catch (err) {
       console.error("Profile fetch error:", err);
     }
+  }
+
+  // Doktor resmi yükleme işlemi
+  const uploadDocBtn = document.getElementById("uploadDoctorImageBtn");
+  if (uploadDocBtn) {
+    uploadDocBtn.addEventListener("click", async () => {
+      const fileInput = document.getElementById("doctorImageInput");
+      if (!fileInput.files[0]) {
+        return Swal.fire("Uyarı", "Lütfen önce bir resim seçin.", "warning");
+      }
+
+      const formData = new FormData();
+      formData.append("image", fileInput.files[0]);
+
+      uploadDocBtn.disabled = true;
+      uploadDocBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Yükleniyor...';
+
+      try {
+        const res = await fetch("/api/user/me/doctor-image", {
+          method: "PUT",
+          headers: { "Authorization": `Bearer ${token}` },
+          body: formData
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          Swal.fire("Başarılı", "Profil fotoğrafınız güncellendi.", "success");
+          document.getElementById("doctorProfilePreview").src = data.image_path;
+          fileInput.value = "";
+        } else {
+          Swal.fire("Hata", data.error || "Fotoğraf yüklenemedi.", "error");
+        }
+      } catch (err) {
+        console.error("Image upload error:", err);
+        Swal.fire("Hata", "Sunucuya bağlanılamadı.", "error");
+      } finally {
+        uploadDocBtn.disabled = false;
+        uploadDocBtn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i> Yeni Resim Yükle';
+      }
+    });
   }
 
   // Fetch and display appointment history
@@ -51,6 +100,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 <th>Doktor</th>
                 <th>Tarih</th>
                 <th>Durum</th>
+                <th>Online Görüşme</th>
                 <th>Değerlendirme</th>
               </tr>
             </thead>
@@ -62,6 +112,11 @@ document.addEventListener("DOMContentLoaded", async function () {
           let statusClass = "status-pending";
           if (app.status === "Tamamlandı") statusClass = "status-completed";
           if (app.status === "İptal Edildi") statusClass = "status-cancelled";
+
+          let joinMeetingHtml = "-";
+          if (app.status === "Bekliyor" || app.status === "Onaylandı") {
+            joinMeetingHtml = `<a href="video-call.html?id=${app.id}" target="_blank" style="background-color: #0284c7; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 1.2rem; font-weight: bold; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 4px rgba(2,132,199,0.3); transition: background-color 0.2s;"><i class="fa-solid fa-video" style="font-size: 1.1rem;"></i> Görüşmeye Katıl</a>`;
+          }
 
           let reviewHtml = "-";
           if (app.status === "Tamamlandı") {
@@ -79,6 +134,7 @@ document.addEventListener("DOMContentLoaded", async function () {
               <td>${app.doctor_name || '-'}</td>
               <td>${date}</td>
               <td><span class="status-badge ${statusClass}">${app.status}</span></td>
+              <td style="padding: 12px; text-align: center; vertical-align: middle;">${joinMeetingHtml}</td>
               <td style="padding: 12px; text-align: left; vertical-align: middle;">${reviewHtml}</td>
             </tr>
           `;

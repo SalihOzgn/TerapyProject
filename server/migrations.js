@@ -52,6 +52,9 @@ async function runMigrations() {
     try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS price DECIMAL(10, 2);`); } catch(e){}
     try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS user_id INTEGER;`); } catch(e){}
     try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS clinic_id INTEGER DEFAULT 1 REFERENCES clinics(id);`); } catch(e){}
+    try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS meeting_room VARCHAR(100);`); } catch(e){}
+    try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS meeting_notes TEXT;`); } catch(e){}
+    try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS meeting_status VARCHAR(20) DEFAULT 'Bekliyor';`); } catch(e){}
 
     // 2. services
     await pool.query(`
@@ -211,6 +214,25 @@ async function runMigrations() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
+
+    // 8. blogs (Doktor Video ve Makale Paylaşımları)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS blogs (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER DEFAULT 1 REFERENCES clinics(id) ON DELETE CASCADE,
+        doctor_id INTEGER REFERENCES doctors(id) ON DELETE SET NULL,
+        title VARCHAR(255) NOT NULL,
+        content TEXT NOT NULL,
+        video_url TEXT,
+        image_path TEXT,
+        author_name VARCHAR(255),
+        tags VARCHAR(255),
+        type VARCHAR(50) DEFAULT 'article',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    try { await pool.query("ALTER TABLE blogs ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'article';"); } catch(e){}
 
     // 8. Geçmiş tamamlanmış randevuları işlemlere ve bakiyelere yansıtma (Backfill)
     const unbackfilledApps = await pool.query(`

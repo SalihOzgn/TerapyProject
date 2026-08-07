@@ -50,6 +50,7 @@ window.loadSiteSettings = async function () {
       });
 
       loadPublicReviews();
+      loadLatestBlogs();
 
       // Ensure Appointment links ARE VISIBLE on subdomains
       const appointmentLinks = document.querySelectorAll('a[href="appointment.html"], [data-i18n="nav_appointment"]');
@@ -96,6 +97,20 @@ window.loadSiteSettings = async function () {
         const parentLi = link.closest('li');
         if (parentLi) parentLi.style.display = 'block';
       });
+
+      // Hide Blog & Videolar link on the MAIN domain
+      const blogLinks = document.querySelectorAll('a[href="blog.html"]');
+      blogLinks.forEach(link => {
+        const parentLi = link.closest('li');
+        if (parentLi && parentLi.classList.contains('navbar-item')) {
+          parentLi.style.display = 'none';
+        } else {
+          link.style.display = 'none';
+        }
+      });
+      
+      const latestBlogsSection = document.getElementById('latest-blogs-section');
+      if (latestBlogsSection) latestBlogsSection.style.display = 'none';
 
       // Show doctor signup sections and footer links on main domain
       const doctorSignupSection = document.getElementById('doctorSignupSection');
@@ -425,4 +440,59 @@ async function loadPublicReviews() {
   }
 }
 
+
+
+
+async function loadLatestBlogs() {
+  const list = document.getElementById('latest-blogs-list');
+  if (!list) return;
+
+  try {
+    const res = await fetch('/api/blogs');
+    const blogs = await res.json();
+
+    if (!Array.isArray(blogs) || blogs.length === 0) {
+      list.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: #64748b; font-size: 1.4rem;">Henüz yayınlanmış bir makale bulunmuyor.</div>';
+      return;
+    }
+
+    const latest = blogs.slice(0, 3);
+    let html = '';
+
+    latest.forEach(item => {
+      const formattedDate = new Date(item.created_at).toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const tag = item.tags ? item.tags.split(',')[0] : 'Blog';
+      
+      html += `
+        <li>
+          <div class="blog-card has-before has-after">
+            <div class="meta-wrapper">
+              <div class="card-meta">
+                <ion-icon name="person-outline"></ion-icon>
+                <span class="span">${item.author_name || 'Terapist Tarafından'}</span>
+              </div>
+              <div class="card-meta">
+                <ion-icon name="folder-outline"></ion-icon>
+                <span class="span">${tag}</span>
+              </div>
+            </div>
+            <h3 class="headline-sm card-title">${item.title}</h3>
+            <time class="title-sm date" datetime="${formattedDate}">${formattedDate}</time>
+            <p class="card-text">${(item.content || '').substring(0, 100)}...</p>
+            <a href="blog.html" class="btn-text title-lg" data-i18n="read_more">Daha Fazla Oku</a>
+          </div>
+        </li>
+      `;
+    });
+
+    list.innerHTML = html;
+    
+    if (typeof window.applyTranslations === 'function') {
+      window.applyTranslations();
+    }
+  } catch (err) {
+    console.error('Latest blogs load error:', err);
+    list.innerHTML = '<div style="grid-column: 1/-1; text-align: center; color: red;">Makaleler yüklenirken hata oluştu.</div>';
+  }
+}
 

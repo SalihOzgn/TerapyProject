@@ -157,5 +157,20 @@
   "Eğitimler ": "Trainings",
   "Test Hizmeti": "Testing Service",
   "Çift Terapisi": "Couples Therapy",
-  "çifterapisi sağlanmaktadır.": "Double therapy is provided."
+  "çifterapisi sağlanmaktadır.": "Double therapy is provided.",
+  "Bu bir test hizmetidir.": "This is a testing service.",
+  "Merhaba, Ben Uzman Psikolog & Aile Danışmanı Ahmet YILMAZ. İstanbul 29 Mayıs Üniversitesi psikoloji bölümünü yüksek onur öğrencisi olarak bitirdim. Lisans sürecimde anaokulu, lise ve çeşitli dernekler üzerinde gözlem ve staj yaptım. Tezli yüksek lisansımı Maltepe Üniversitesi'nde Gelişim Psikolojisi üzerine tamamladım. Çocukları değerlendirme sürecinde kullanılan objektif ve projektif testler eğitimlerini aldım ve tecrübelerini kazandım. Terapi de gerekliliğe göre eğitimlerini aldığım Bilişsel Davranışçı Oyun Terapisi, Enneagram, Masal Terapisi, Çocuk Resimleri Analizi, Çözüm Odaklı Terapi, Şema Terapisi ve Bilişsel Davranışçı Terapiyi uygulamaktayım. Aile ve çift danışmanlığı, bireysel terapi, çocuk ve ergen terapisinde online danışmanlık ve yüz yüze terapi hizmeti vermekteyim. Her bireyi özel olarak değerlendirmekte, kişilerin kendilerini fark etme, değişme ve gelişim süreçlerine eşlik etmekten memnuniyet duymaktayım. Sizler ile de görüşmek üzere.": "Hello, I am Expert Psychologist & Family Counselor Ahmet YILMAZ. I graduated from Istanbul 29 Mayıs University, Department of Psychology as a high honor student. During my undergraduate studies, I observed and did internships in kindergartens, high schools and various associations. I completed my master's degree with thesis on Developmental Psychology at Maltepe University. I received training and gained experience in objective and projective tests used in the evaluation process of children. In therapy, I apply Cognitive Behavioral Play Therapy, Enneagram, Fairy Tale Therapy, Children's Drawing Analysis, Solution Focused Therapy, Schema Therapy and Cognitive Behavioral Therapy, for which I have received training, as required. I provide online counseling and face-to-face therapy services in family and couple counseling, individual therapy, child and adolescent therapy. I evaluate each individual individually and am pleased to accompany people in their self-awareness, change and development processes. See you soon, too.",
+  "blog_hero_title": "Videos & Therapy Blog",
+  "blog_hero_subtitle": "Informative videos, therapy guides, and psychology articles prepared by our expert psychologists.",
+  "blog_search_placeholder": "Search for a topic or title (e.g., anxiety, depression, session)...",
+  "blog_tab_all": "All",
+  "blog_tab_video": "Videos",
+  "blog_tab_article": "Articles & Posts",
+  "blog_loading": "Loading contents...",
+  "blog_empty": "There is no published content in the selected category yet.",
+  "blog_badge_video": "Video",
+  "blog_badge_article": "Article",
+  "blog_read_more": "Read More",
+  "blog_watch": "Watch",
+  "blog_read": "Read"
 }

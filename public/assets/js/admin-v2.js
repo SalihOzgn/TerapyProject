@@ -28,8 +28,10 @@ if (!token || (role !== "admin" && role !== "superadmin")) {
 async function authFetch(url, options = {}) {
   const headers = options.headers || {};
   
-  // FormData kullanılıyorsa Content-Type'ı manuel olarak ayarlama (tarayıcı kendi ayarlar)
-  if (!(options.body instanceof FormData)) {
+  // FormData kullanılıyorsa Content-Type'ı manuel olarak sil (tarayıcı kendi ayarlar)
+  if (options.body && typeof options.body.append === 'function') {
+    delete headers['Content-Type'];
+  } else {
     headers['Content-Type'] = headers['Content-Type'] || 'application/json';
   }
 
@@ -82,6 +84,8 @@ window.navigateToSection = function(sectionId) {
     loadAppointments();
   } else if (sectionId === "reviews") {
     loadReviewsData();
+  } else if (sectionId === "blogs") {
+    loadAdminBlogs();
   }
 };
 
@@ -107,6 +111,8 @@ document.addEventListener("DOMContentLoaded", () => {
         loadFinanceData();
       } else if (targetSectionId === "reviews") {
         loadReviewsData();
+      } else if (targetSectionId === "blogs") {
+        loadAdminBlogs();
       }
 
       // Mobil cihazda menüden bir linke tıklayınca menüyü kapat
@@ -734,11 +740,20 @@ function renderAppointmentsTable(apps) {  const tbody = document.getElementById(
         </span>
       </td>
       <td style="padding: 15px; text-align: center; white-space: nowrap;">
+        <a href="video-call.html?id=${app.id}" target="_blank" class="admin-btn-action" style="padding: 6px 12px; background-color: #0284c7; color: white; border-radius: 6px; text-decoration: none; font-size: 1.2rem; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; border: none; cursor: pointer;">
+          <ion-icon name="videocam-outline" style="font-size: 1.4rem;"></ion-icon> Seansa Katıl
+        </a>
         <div class="dropdown-menu-container">
           <button class="dots-btn" onclick="toggleDropdown(event, 'dropdown-${app.id}')">
             <ion-icon name="ellipsis-vertical-outline"></ion-icon>
           </button>
           <div id="dropdown-${app.id}" class="action-dropdown">
+            <button class="dropdown-action-btn" style="color: #0284c7;" onclick="window.open('video-call.html?id=${app.id}', '_blank')">
+              <ion-icon name="videocam-outline"></ion-icon> Seansa Katıl
+            </button>
+            <button class="dropdown-action-btn" style="color: #10b981;" onclick="openPatientNotesModal(${app.id})">
+              <ion-icon name="document-text-outline"></ion-icon> Seans Notları
+            </button>
             ${app.status === 'Bekliyor' ? `
               <button class="dropdown-action-btn dropdown-complete" onclick="updateAppointmentStatus(${app.id}, 'Tamamlandı')">
                 <ion-icon name="checkmark-circle-outline"></ion-icon> Tamamlandı
@@ -1107,3 +1122,282 @@ async function loadReviewsData() {
     tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: red;">Veriler yüklenirken hata oluştu.</td></tr>';
   }
 }
+
+window.openPatientNotesModal = async function(appointmentId) {
+  try {
+    const res = await authFetch(`/api/admin/appointments/${appointmentId}/notes`);
+    if (!res.ok) {
+      Swal.fire("Hata", "Seans notları alınamadı.", "error");
+      return;
+    }
+
+    const data = await res.json();
+    const appDate = new Date(data.appointment_date).toLocaleString('tr-TR');
+
+    let historyHtml = "";
+    if (data.pastNotesHistory && data.pastNotesHistory.length > 0) {
+      historyHtml += `
+        <div style="margin-top: 15px; text-align: left; border-top: 1px solid #e2e8f0; padding-top: 10px;">
+          <strong style="color: #475569; font-size: 1.2rem;">📜 Danışanın Tüm Geçmiş Seans Notları (${data.pastNotesHistory.length})</strong>
+          <div style="max-height: 160px; overflow-y: auto; margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
+      `;
+      data.pastNotesHistory.forEach(item => {
+        const itemDate = new Date(item.appointment_date).toLocaleDateString('tr-TR');
+        historyHtml += `
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; font-size: 1.2rem;">
+            <div style="display: flex; justify-content: space-between; font-weight: 600; color: #0284c7; margin-bottom: 4px;">
+              <span>${item.service_name || 'Seans'}</span>
+              <span>${itemDate}</span>
+            </div>
+            <div style="color: #334155; white-space: pre-wrap; font-size: 1.1rem;">${item.meeting_notes}</div>
+          </div>
+        `;
+      });
+      historyHtml += `</div></div>`;
+    }
+
+    const { value: formValues, isConfirmed } = await Swal.fire({
+      title: "🔒 Doktor Seans Notları",
+      html: `
+        <div style="text-align: left; margin-bottom: 12px; font-size: 1.3rem; color: #475569;">
+          <div><strong>Danışan:</strong> ${data.patient_name || '-'} (${data.patient_phone || '-'})</div>
+          <div><strong>Hizmet / Tarih:</strong> ${data.service_name} - ${appDate}</div>
+        </div>
+        <div style="text-align: left;">
+          <label style="font-weight: 600; font-size: 1.3rem; color: #1e293b;">Bu Seansa Ait Klinik Notlar:</label>
+          <textarea id="modalDoctorNotes" style="width: 100%; height: 140px; margin-top: 6px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; resize: vertical; box-sizing: border-box;">${data.meeting_notes || ''}</textarea>
+        </div>
+        ${historyHtml}
+      `,
+      showCancelButton: true,
+      confirmButtonText: "Notları Kaydet",
+      cancelButtonText: "Kapat",
+      confirmButtonColor: "#10b981",
+      focusConfirm: false,
+      preConfirm: () => {
+        return document.getElementById("modalDoctorNotes").value;
+      }
+    });
+
+    if (isConfirmed && formValues !== undefined) {
+      const updateRes = await authFetch(`/api/admin/appointments/${appointmentId}/notes`, {
+        method: "PUT",
+        body: JSON.stringify({ notes: formValues })
+      });
+
+      if (updateRes.ok) {
+        Swal.fire({
+          icon: "success",
+          title: "Kaydedildi",
+          text: "Klinik seans notları başarıyla güncellendi.",
+          timer: 1500,
+          showConfirmButton: false
+        });
+      } else {
+        Swal.fire("Hata", "Notlar güncellenirken sorun oluştu.", "error");
+      }
+    }
+  } catch (err) {
+    console.error(err);
+    Swal.fire("Hata", "Notlar yüklenirken bir sorun oluştu.", "error");
+  }
+};
+
+// --- BLOG & VIDEO YÖNETİMİ ---
+async function loadAdminBlogs() {
+  const tbody = document.getElementById("admin-blogs-table-body");
+  if (!tbody) return;
+
+  try {
+    const res = await authFetch('/api/blogs');
+    if (!res.ok) throw new Error("Bloglar çekilemedi");
+    const blogs = await res.json();
+
+    if (blogs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">Henüz yayınlanmış bir blog veya video bulunmuyor.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = blogs.map(item => {
+      const date = new Date(item.created_at).toLocaleDateString('tr-TR');
+      const mediaHtml = item.video_url 
+        ? `<span style="background: #e0f2fe; color: #0369a1; padding: 4px 8px; border-radius: 6px; font-size: 1.1rem; font-weight: 600;"><ion-icon name="videocam-outline" style="vertical-align: middle;"></ion-icon> Video</span>` 
+        : (item.image_path ? `<img src="${item.image_path}" style="width: 50px; height: 35px; object-fit: cover; border-radius: 4px;">` : '-');
+
+      return `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 12px 15px;">${mediaHtml}</td>
+          <td style="padding: 12px 15px; font-weight: 600; color: #1e293b; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.title}</td>
+          <td style="padding: 12px 15px; color: #475569;">${item.author_name || item.doctor_name || '-'}</td>
+          <td style="padding: 12px 15px; color: #64748b;">${date}</td>
+          <td style="padding: 12px 15px; text-align: center;">
+            <button onclick="deleteAdminBlog(${item.id})" style="background: #ef4444; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 1.2rem; display: inline-flex; align-items: center; gap: 4px;">
+              <ion-icon name="trash-outline"></ion-icon> Sil
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error(err);
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px; color: red;">Bloglar yüklenirken bir sorun oluştu.</td></tr>';
+  }
+}
+
+// Add Blog Form Handler
+document.addEventListener("DOMContentLoaded", () => {
+  const addBlogForm = document.getElementById("addBlogForm");
+  const blogTypeSelect = document.getElementById("blogType");
+  const videoUploadGroup = document.getElementById("videoUploadGroup");
+  const blogVideoInput = document.getElementById("blogVideo");
+  const blogVideoUrlInput = document.getElementById("blogVideoUrl");
+
+  function updateVideoFieldsVisibility() {
+    if (!blogTypeSelect || !videoUploadGroup) return;
+    if (blogTypeSelect.value === "video") {
+      videoUploadGroup.style.display = "flex";
+      if (blogVideoInput) blogVideoInput.disabled = false;
+      if (blogVideoUrlInput) blogVideoUrlInput.disabled = false;
+    } else {
+      videoUploadGroup.style.display = "none";
+      if (blogVideoInput) {
+        blogVideoInput.value = "";
+        blogVideoInput.disabled = true;
+      }
+      if (blogVideoUrlInput) {
+        blogVideoUrlInput.value = "";
+        blogVideoUrlInput.disabled = true;
+      }
+    }
+  }
+
+  if (blogTypeSelect) {
+    blogTypeSelect.addEventListener("change", updateVideoFieldsVisibility);
+    updateVideoFieldsVisibility();
+  }
+
+  if (addBlogForm) {
+    addBlogForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById("blogTitle").value;
+      const content = document.getElementById("blogContent").value;
+      const video_url = document.getElementById("blogVideoUrl").value;
+      const tags = document.getElementById("blogTags").value;
+      const blogType = document.getElementById("blogType")?.value || "article";
+      
+      const blogImageInput = document.getElementById("blogImage");
+      const blogVideoInput = document.getElementById("blogVideo");
+
+      const imageFile = blogImageInput?.files && blogImageInput.files[0];
+      const videoFile = blogVideoInput && !blogVideoInput.disabled && blogVideoInput.files && blogVideoInput.files[0];
+
+      const formData = new FormData();
+      formData.append("title", title);
+      formData.append("content", content);
+      formData.append("type", blogType);
+      if (video_url && video_url.trim()) formData.append("video_url", video_url.trim());
+      if (tags && tags.trim()) formData.append("tags", tags.trim());
+      
+      if (imageFile && imageFile.size > 0) {
+        if (imageFile.size > 10 * 1024 * 1024) {
+          Swal.fire("Hata", "Kapak görseli 10MB'dan büyük olamaz.", "error");
+          return;
+        }
+        formData.append("image", imageFile);
+      }
+      
+      if (videoFile && videoFile.size > 0) {
+        if (videoFile.size > 300 * 1024 * 1024) {
+          Swal.fire("Hata", "Video dosyası 300MB'dan büyük olamaz. Lütfen daha küçük boyutlu bir video seçin.", "error");
+          return;
+        }
+        formData.append("video", videoFile);
+      }
+
+      const submitBtn = addBlogForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      Swal.fire({
+        title: "Yükleniyor...",
+        html: 'Paylaşımınız sunucuya aktarılıyor, lütfen bekleyin.<br><br><div style="width:100%;background:#e2e8f0;border-radius:4px;height:10px;"><div id="uploadProgress" style="width:0%;background:#0284c7;height:100%;border-radius:4px;transition:width 0.2s;"></div></div><p id="uploadText" style="margin-top:10px;font-size:1.2rem;">%0</p>',
+        allowOutsideClick: false,
+        showConfirmButton: false
+      });
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/admin/blogs", true);
+      xhr.setRequestHeader("Authorization", `Bearer ${localStorage.getItem("token")}`);
+      // XHR handles Content-Type and boundary automatically for FormData
+
+      xhr.upload.onprogress = function(e) {
+        if (e.lengthComputable) {
+          const percentComplete = Math.round((e.loaded / e.total) * 100);
+          const progressBar = document.getElementById("uploadProgress");
+          const progressText = document.getElementById("uploadText");
+          if (progressBar) progressBar.style.width = percentComplete + "%";
+          if (progressText) progressText.innerText = "%" + percentComplete + " (" + (e.loaded / (1024*1024)).toFixed(1) + " MB / " + (e.total / (1024*1024)).toFixed(1) + " MB)";
+        }
+      };
+
+      xhr.onload = function() {
+        if (submitBtn) submitBtn.disabled = false;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          let data;
+          try { data = JSON.parse(xhr.responseText); } catch(e) { data = {}; }
+          Swal.fire("Başarılı", data.message || "Blog gönderisi yayınlandı.", "success");
+          addBlogForm.reset();
+          updateVideoFieldsVisibility();
+          loadAdminBlogs();
+        } else {
+          let errorMsg = "Blog oluşturulamadı.";
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (data.error) errorMsg = data.error;
+          } catch(e) {}
+          Swal.fire("Hata", errorMsg, "error");
+        }
+      };
+
+      xhr.onerror = function() {
+        if (submitBtn) submitBtn.disabled = false;
+        console.error("XHR Upload Error");
+        Swal.fire("Hata", "Sunucu ile iletişim kurulamadı veya bağlantı koptu.", "error");
+      };
+
+      xhr.send(formData);
+    });
+  }
+});
+
+// Delete Blog Handler
+window.deleteAdminBlog = async function(id) {
+  const result = await Swal.fire({
+    title: "Blog Gönderisi Silinsin mi?",
+    text: "Bu blog gönderisini silmek istediğinize emin misiniz?",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonText: "Evet, Sil",
+    cancelButtonText: "İptal",
+    confirmButtonColor: "#ef4444"
+  });
+
+  if (result.isConfirmed) {
+    try {
+      const res = await authFetch(`/api/admin/blogs/${id}`, {
+        method: "DELETE"
+      });
+
+      if (res.ok) {
+        Swal.fire("Silindi", "Blog gönderisi başarıyla silindi.", "success");
+        loadAdminBlogs();
+      } else {
+        const data = await res.json();
+        Swal.fire("Hata", data.error || "Silme işlemi yapılamadı.", "error");
+      }
+    } catch (err) {
+      console.error(err);
+      Swal.fire("Hata", "Sunucu hatası oluştu.", "error");
+    }
+  }
+};

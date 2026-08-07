@@ -194,6 +194,10 @@
             </li>
 
             <li class="navbar-item">
+              <a href="blog.html" class="navbar-link title-md">Blog & Videolar</a>
+            </li>
+
+            <li class="navbar-item">
               <a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a>
             </li>
             <li class="navbar-item">
@@ -700,7 +704,7 @@
         - #BLOG
       -->
 
-        <section class="section blog" aria-labelledby="blog-label">
+        <section class="section blog" aria-labelledby="blog-label" id="latest-blogs-section">
           <div class="container">
             <p
               class="section-subtitle title-lg text-center"
@@ -717,93 +721,16 @@
             >
               Son Makaleler
             </h2>
-            <ul class="grid-list">
-              <li>
-                <div
-                  class="blog-card has-before has-after"
-                  data-reveal="bottom"
-                >
-                  <div class="meta-wrapper">
-                    <div class="card-meta">
-                      <ion-icon name="person-outline"></ion-icon>
-                      <span class="span" data-i18n="by_therapist">Terapist Tarafından</span>
-                    </div>
-                    <div class="card-meta">
-                      <ion-icon name="folder-outline"></ion-icon>
-                      <span class="span" data-i18n="health_tips">Sağlık İpuçları</span>
-                    </div>
-                  </div>
-                  <h3 class="headline-sm card-title">
-                    Terapistler İçin Öz Bakımın Önemi
-                  </h3>
-                  <time class="title-sm date" datetime="09-02-2024"
-                    >09-02-2024</time
-                  >
-                  <p class="card-text">
-                    Danışanlara kaliteli bakım sağlarken fiziksel ve duygusal
-                    refahı sürdürme stratejilerini keşfetmek.
-                  </p>
-                  <a href="#" class="btn-text title-lg" data-i18n="read_more">Daha Fazla Oku</a>
-                </div>
-              </li>
-              <li>
-                <div
-                  class="blog-card has-before has-after"
-                  data-reveal="bottom"
-                >
-                  <div class="meta-wrapper">
-                    <div class="card-meta">
-                      <ion-icon name="person-outline"></ion-icon>
-                      <span class="span" data-i18n="by_therapist">Terapist Tarafından</span>
-                    </div>
-                    <div class="card-meta">
-                      <ion-icon name="folder-outline"></ion-icon>
-                      <span class="span" data-i18n="health_tips">Sağlıklı Yaşam İpuçları</span>
-                    </div>
-                  </div>
-                  <h3 class="headline-sm card-title">
-                    Terapistler İçin Farkındalık Teknikleri
-                  </h3>
-                  <time class="title-sm date" datetime="09-02-2024"
-                    >09-02-2024</time
-                  >
-                  <p class="card-text">
-                    Odaklanmayı artırmak, stresi azaltmak ve danışan
-                    etkileşimlerini iyileştirmek için farkındalık uygulamalarını
-                    keşfetmek.
-                  </p>
-                  <a href="#" class="btn-text title-lg" data-i18n="read_more">Daha Fazla Oku</a>
-                </div>
-              </li>
-              <li>
-                <div
-                  class="blog-card has-before has-after"
-                  data-reveal="bottom"
-                >
-                  <div class="meta-wrapper">
-                    <div class="card-meta">
-                      <ion-icon name="person-outline"></ion-icon>
-                      <span class="span" data-i18n="by_therapist">Terapist Tarafından</span>
-                    </div>
-                    <div class="card-meta">
-                      <ion-icon name="folder-outline"></ion-icon>
-                      <span class="span" data-i18n="health_tips">Mesleki Gelişim</span>
-                    </div>
-                  </div>
-                  <h3 class="headline-sm card-title">
-                    Terapötik İlişkilerde Sınırları Yönetme
-                  </h3>
-                  <time class="title-sm date" datetime="2024-02-09"
-                    >09-02-2024</time
-                  >
-                  <p class="card-text">
-                    Danışanlarla sınırları belirleme ve sürdürme için etik
-                    hususları ve pratik stratejileri keşfetmek.
-                  </p>
-                  <a href="#" class="btn-text title-lg" data-i18n="read_more">Daha Fazla Oku</a>
-                </div>
-              </li>
+            <ul class="grid-list" id="latest-blogs-list">
+              <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--verdigris);">
+                <i class="fa-solid fa-spinner fa-spin" style="font-size: 3rem;"></i>
+              </div>
             </ul>
+            <div style="text-align: center; margin-top: 40px;">
+               <a href="blog.html" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; font-size: 1.4rem; padding: 10px 24px; border-radius: 8px; font-weight: 600;">
+                 Tümünü Gör <i class="fa-solid fa-arrow-right"></i>
+               </a>
+            </div>
           </div>
         </section>
       </article>

@@ -149,6 +149,10 @@
             </li>
 
             <li class="navbar-item">
+              <a href="blog.html" class="navbar-link title-md">Blog & Videolar</a>
+            </li>
+
+            <li class="navbar-item">
               <a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a>
             </li>
             <li class="navbar-item">
@@ -230,6 +234,19 @@
           <div class="profile-card">
             <h2 class="headline-md profile-title">Profil Bilgilerim</h2>
             <form id="profileForm">
+              
+              <!-- Sadece doktorlara görünecek profil resmi alanı -->
+              <div id="doctorImageSection" style="display: none; margin-bottom: 30px; background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0;">
+                <label style="display: block; font-weight: 600; color: #1e293b; margin-bottom: 15px; font-size: 1.4rem;">Doktor Profil Resmi</label>
+                <div style="display: flex; align-items: center; gap: 20px;">
+                  <img id="doctorProfilePreview" src="./assets/images/pic-1.png" alt="Profil Önizleme" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid var(--verdigris); box-shadow: 0 4px 6px rgba(0,0,0,0.1);" />
+                  <div style="flex: 1;">
+                    <input type="file" id="doctorImageInput" accept="image/*" style="display: block; width: 100%; margin-bottom: 10px; font-size: 1.4rem; padding: 8px; border: 1px dashed #cbd5e1; border-radius: 6px; background: white;" />
+                    <button type="button" id="uploadDoctorImageBtn" class="btn btn-primary" style="padding: 8px 16px; font-size: 1.3rem; border-radius: 6px; font-weight: 600;"><i class="fa-solid fa-cloud-arrow-up"></i> Yeni Resim Yükle</button>
+                  </div>
+                </div>
+              </div>
+
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
                 <div class="form-group">
                   <label for="name">Ad</label>

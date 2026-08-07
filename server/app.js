@@ -37,6 +37,11 @@ const { initWhatsAppBot, getStatus } = require("./whatsapp-bot");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.use((req, res, next) => {
+  console.log(`[REQUEST] ${req.method} ${req.url} - Host: ${req.headers.host}`);
+  next();
+});
+
 // Render/Proxy güvenliği için trust proxy ayarı (Rate limit uyarısını çözer)
 app.set("trust proxy", 1);
 
@@ -438,6 +443,56 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 }, // Güvenlik: Maksimum 5MB limit
   fileFilter: imageFilter
 });
+
+const mediaFilter = (req, file, cb) => {
+  console.log("Gelen Medya Tipi:", file.mimetype, "Uzantı:", path.extname(file.originalname));
+  const allowedTypes = /jpeg|jpg|png|webp|gif|avif|mp4|webm|ogg|mov|avi|mkv/;
+  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = allowedTypes.test(file.mimetype.toLowerCase()) || file.mimetype.startsWith('video/') || file.mimetype.startsWith('image/');
+
+  if (mimetype && extname) {
+    return cb(null, true);
+  }
+  cb(new Error(`Gelen dosya tipi (${file.mimetype}) desteklenmiyor. Lütfen geçerli bir resim veya video (.mp4, .webm, .mov) yükleyin!`));
+};
+
+const uploadMedia = multer({ 
+  storage: storage,
+  limits: { 
+    fileSize: 300 * 1024 * 1024, // 300MB limit for videos & images
+    fieldSize: 50 * 1024 * 1024
+  },
+  fileFilter: mediaFilter
+});
+
+const handleBlogUpload = (req, res, next) => {
+  console.log("Gelen istek boyutu (Content-Length):", req.headers['content-length']);
+  uploadMedia.any()(req, res, (err) => {
+    if (err) {
+      console.error("Multer yükleme uyarısı/hatası:", err.message);
+
+      if (err.message && err.message.includes("Unexpected end of form")) {
+        console.log("Mevcut req.body:", req.body);
+        console.log("Mevcut req.files:", req.files ? req.files.length : 0, "dosya");
+        if (req.body && (req.body.title || (req.files && req.files.length > 0))) {
+          console.log("Form ve dosyalar başarıyla alındı, beklenmeyen akış sonu uyarısı yoksayıldı.");
+          return next();
+        }
+        const cl = req.headers['content-length'];
+        if (cl === '0' || cl === 0) {
+          return res.status(400).json({ error: "Tarayıcınız boş bir istek gönderdi (0 bayt). Lütfen seçtiğiniz videonun bozuk olmadığından, başka bir programda açık olmadığından emin olun veya farklı bir tarayıcı kullanın." });
+        }
+        return res.status(400).json({ error: "Video yükleme akışı yarıda kesildi. Lütfen dosyayı tekrar seçip gönderin." });
+      }
+
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ error: "Yüklediğiniz video veya resim dosyasının boyutu çok büyük (Maksimum 300MB)." });
+      }
+      return res.status(400).json({ error: "Dosya yükleme hatası: " + (err.message || "Dosya aktarımı tamamlanamadı.") });
+    }
+    next();
+  });
+};
 
 // JSON okumak için
 app.use(express.static("public"));
@@ -1220,7 +1275,22 @@ app.get("/api/site-content", async (req, res) => {
 
 // Get Current User Profile
 app.get("/api/user/me", authenticateUser, async (req, res) => {
-  res.json(req.user);
+  try {
+    let userData = { ...req.user };
+    
+    // Eğer kullanıcı doktor ise, profil resmini de getir
+    if (req.user.role === 'admin' && req.user.clinic_id && req.user.clinic_id !== 1) {
+      const doctorRes = await db.query("SELECT image_path FROM doctors WHERE clinic_id = $1", [req.user.clinic_id]);
+      if (doctorRes.rows.length > 0) {
+        userData.doctor_image_path = doctorRes.rows[0].image_path;
+      }
+    }
+    
+    res.json(userData);
+  } catch (err) {
+    console.error("User Profile Error:", err);
+    res.status(500).json({ error: "Kullanıcı profili alınamadı." });
+  }
 });
 
 // Update User Profile
@@ -1247,6 +1317,31 @@ app.put("/api/user/me", authenticateUser, async (req, res) => {
   } catch (err) {
     console.error("Profile Update Error:", err);
     res.status(500).json({ error: "Profil güncellenirken bir hata oluştu." });
+  }
+});
+
+// Update Doctor Profile Image (Sadece doctor_admin)
+app.put("/api/user/me/doctor-image", authenticateUser, upload.single("image"), async (req, res) => {
+  try {
+    if (req.user.role !== 'admin' || !req.user.clinic_id || req.user.clinic_id === 1) {
+      return res.status(403).json({ error: "Sadece doktorlar profil resmi yükleyebilir." });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ error: "Lütfen bir resim dosyası seçin." });
+    }
+
+    const imagePath = `/uploads/${req.file.filename}`;
+    
+    await db.query(
+      "UPDATE doctors SET image_path = $1 WHERE clinic_id = $2",
+      [imagePath, req.user.clinic_id]
+    );
+
+    res.json({ message: "Profil fotoğrafı başarıyla güncellendi.", image_path: imagePath });
+  } catch (err) {
+    console.error("Doctor Image Upload Error:", err);
+    res.status(500).json({ error: "Fotoğraf yüklenirken bir hata oluştu." });
   }
 });
 
@@ -1285,7 +1380,7 @@ app.get("/api/user/appointments", authenticateUser, async (req, res) => {
   try {
     const result = await db.query(`
       SELECT 
-        a.id, a.patient_name, a.appointment_date, a.status, a.created_at,
+        a.id, a.patient_name, a.appointment_date, a.status, a.created_at, a.meeting_room, a.meeting_status,
         s.title as service_name,
         d.full_name as doctor_name,
         r.rating as review_rating,
@@ -1302,6 +1397,429 @@ app.get("/api/user/appointments", authenticateUser, async (req, res) => {
   } catch (err) {
     console.error("User appointments error:", err);
     res.status(500).json({ error: "Randevularınız getirilemedi." });
+  }
+});
+
+// Middleware for either User or Admin
+async function authenticateAnyUser(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  
+  if (!token) return res.status(401).json({ error: "Erişim reddedildi. Lütfen giriş yapın." });
+
+  jwt.verify(token, JWT_SECRET, async (err, decoded) => {
+    if (err) return res.status(403).json({ error: "Geçersiz veya süresi dolmuş oturum." });
+    
+    try {
+      const userResult = await db.query("SELECT id, name, surname, email, phone, role, clinic_id FROM users WHERE id = $1", [decoded.id]);
+      if (userResult.rows.length === 0) {
+        return res.status(403).json({ error: "Kullanıcı bulunamadı." });
+      }
+
+      req.user = userResult.rows[0];
+      next();
+    } catch (dbErr) {
+      console.error("Middleware DB Hatası:", dbErr);
+      return res.status(500).json({ error: "Kimlik doğrulaması sırasında bir hata oluştu." });
+    }
+  });
+}
+
+// Get Meeting Details & Credentials
+app.get("/api/appointments/:id/meeting", authenticateAnyUser, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await db.query(`
+      SELECT 
+        a.id, a.clinic_id, a.patient_name, a.patient_phone, a.patient_email, a.appointment_date, a.status, a.user_id,
+        a.meeting_room, a.meeting_notes, a.meeting_status,
+        s.title as service_name,
+        d.full_name as doctor_name
+      FROM appointments a
+      LEFT JOIN services s ON a.service_id = s.id
+      LEFT JOIN doctors d ON a.doctor_id = d.id
+      WHERE a.id = $1
+    `, [id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Randevu bulunamadı." });
+    }
+
+    const appData = result.rows[0];
+    const isDoctor = (req.user.role === 'admin' || req.user.role === 'superadmin');
+    const isPatient = (req.user.id === appData.user_id || req.user.email === appData.patient_email);
+
+    if (!isDoctor && !isPatient) {
+      return res.status(403).json({ error: "Bu seansa erişim yetkiniz yok." });
+    }
+
+    // Oda yoksa benzersiz oda ID oluştur
+    let room = appData.meeting_room;
+    if (!room) {
+      room = `terapi_seans_${appData.id}_${Math.random().toString(36).substring(2, 9)}`;
+      await db.query("UPDATE appointments SET meeting_room = $1 WHERE id = $2", [room, id]);
+    }
+
+    const doctorName = appData.doctor_name || "Uzman Psikolog";
+    const patientName = appData.patient_name || req.user.name || "Danışan";
+
+    let pastNotesHistory = [];
+    if (isDoctor) {
+      const historyRes = await db.query(`
+        SELECT a.id, a.appointment_date, a.meeting_notes, s.title as service_name
+        FROM appointments a
+        LEFT JOIN services s ON a.service_id = s.id
+        WHERE a.clinic_id = $1 
+          AND a.id != $2
+          AND (
+            (a.patient_email = $3 AND $3 != '') OR 
+            (a.patient_phone = $4 AND $4 != '')
+          )
+          AND a.meeting_notes IS NOT NULL 
+          AND TRIM(a.meeting_notes) != ''
+        ORDER BY a.appointment_date DESC
+      `, [appData.clinic_id, id, appData.patient_email || '', appData.patient_phone || '']);
+      pastNotesHistory = historyRes.rows;
+    }
+
+    res.json({
+      id: appData.id,
+      meeting_room: room,
+      meeting_notes: appData.meeting_notes || "",
+      meeting_status: appData.meeting_status || "Bekliyor",
+      patient_name: patientName,
+      patient_phone: appData.patient_phone,
+      patient_email: appData.patient_email,
+      doctor_name: doctorName,
+      service_name: appData.service_name || "Online Terapi Seansı",
+      appointment_date: appData.appointment_date,
+      status: appData.status,
+      is_doctor: isDoctor,
+      user_display_name: isDoctor ? doctorName : patientName,
+      pastNotesHistory: pastNotesHistory
+    });
+  } catch (err) {
+    console.error("Meeting fetch error:", err);
+    res.status(500).json({ error: "Seans detayları alınırken bir hata oluştu." });
+  }
+});
+
+// Save Doctor Seans Notes
+app.post("/api/appointments/:id/meeting/notes", authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { notes } = req.body;
+  try {
+    await db.query("UPDATE appointments SET meeting_notes = $1 WHERE id = $2", [notes, id]);
+    res.json({ message: "Seans notları başarıyla kaydedildi." });
+  } catch (err) {
+    console.error("Meeting notes save error:", err);
+    res.status(500).json({ error: "Notlar kaydedilemedi." });
+  }
+});
+
+// Get Detailed Patient Clinical Notes for Doctor Admin
+app.get("/api/admin/appointments/:id/notes", authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const appRes = await db.query(`
+      SELECT 
+        a.id, a.patient_name, a.patient_phone, a.patient_email, a.appointment_date, a.meeting_notes, a.clinic_id,
+        s.title as service_name,
+        d.full_name as doctor_name
+      FROM appointments a
+      LEFT JOIN services s ON a.service_id = s.id
+      LEFT JOIN doctors d ON a.doctor_id = d.id
+      WHERE a.id = $1 AND a.clinic_id = $2
+    `, [id, req.clinic_id]);
+
+    if (appRes.rows.length === 0) {
+      return res.status(404).json({ error: "Randevu bulunamadı." });
+    }
+
+    const appData = appRes.rows[0];
+
+    // Danışanın geçmiş tüm seans notlarını getir
+    const historyRes = await db.query(`
+      SELECT a.id, a.appointment_date, a.meeting_notes, s.title as service_name
+      FROM appointments a
+      LEFT JOIN services s ON a.service_id = s.id
+      WHERE a.clinic_id = $1 
+        AND (
+          (a.patient_email = $2 AND $2 != '') OR 
+          (a.patient_phone = $3 AND $3 != '')
+        )
+        AND a.meeting_notes IS NOT NULL 
+        AND TRIM(a.meeting_notes) != ''
+      ORDER BY a.appointment_date DESC
+    `, [req.clinic_id, appData.patient_email || '', appData.patient_phone || '']);
+
+    res.json({
+      id: appData.id,
+      patient_name: appData.patient_name,
+      patient_phone: appData.patient_phone,
+      patient_email: appData.patient_email,
+      service_name: appData.service_name || "Terapi Seansı",
+      appointment_date: appData.appointment_date,
+      meeting_notes: appData.meeting_notes || "",
+      pastNotesHistory: historyRes.rows
+    });
+  } catch (err) {
+    console.error("Fetch admin appointment notes error:", err);
+    res.status(500).json({ error: "Notlar getirilirken hata oluştu." });
+  }
+});
+
+// Update Patient Notes from Admin Panel
+app.put("/api/admin/appointments/:id/notes", authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  const { notes } = req.body;
+  try {
+    await db.query(
+      "UPDATE appointments SET meeting_notes = $1 WHERE id = $2 AND clinic_id = $3",
+      [notes, id, req.clinic_id]
+    );
+    res.json({ message: "Klinik seans notları güncellendi." });
+  } catch (err) {
+    console.error("Update admin appointment notes error:", err);
+    res.status(500).json({ error: "Notlar kaydedilemedi." });
+  }
+});
+
+// Helper to convert YouTube / Vimeo links into embeddable iFrame URLs
+function formatVideoEmbedUrl(url) {
+  if (!url) return null;
+  let videoUrl = url.trim();
+  
+  const ytMatch = videoUrl.match(/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (ytMatch && ytMatch[1]) {
+    return `https://www.youtube.com/embed/${ytMatch[1]}?rel=0&autoplay=0`;
+  }
+  
+  const vimeoMatch = videoUrl.match(/vimeo\.com\/(?:video\/)?([0-9]+)/);
+  if (vimeoMatch && vimeoMatch[1]) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+  }
+
+  return videoUrl;
+}
+
+// ==========================================
+// BLOG & VIDEO API (PUBLIC & ADMIN)
+// ==========================================
+
+// Get All Blogs & Videos (Public)
+app.get("/api/blogs", async (req, res) => {
+  try {
+    const result = await db.query(`
+      SELECT 
+        b.id, b.clinic_id, b.title, b.content, b.video_url, b.image_path, b.author_name, b.tags, b.type, b.created_at, b.updated_at,
+        d.full_name as doctor_name, d.image_path as doctor_image, d.title as doctor_title
+      FROM blogs b
+      LEFT JOIN doctors d ON b.doctor_id = d.id
+      WHERE b.clinic_id = $1
+      ORDER BY b.created_at DESC
+    `, [req.clinic_id]);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Public fetch blogs error:", err);
+    res.status(500).json({ error: "Blog ve videolar getirilemedi." });
+  }
+});
+
+// Get Single Blog Post Details (Public)
+app.get("/api/blogs/:id", async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await db.query(`
+      SELECT 
+        b.id, b.clinic_id, b.title, b.content, b.video_url, b.image_path, b.author_name, b.tags, b.type, b.created_at, b.updated_at,
+        d.full_name as doctor_name, d.image_path as doctor_image, d.title as doctor_title
+      FROM blogs b
+      LEFT JOIN doctors d ON b.doctor_id = d.id
+      WHERE b.id = $1 AND b.clinic_id = $2
+    `, [id, req.clinic_id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Blog gönderisi bulunamadı." });
+    }
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error("Fetch single blog error:", err);
+    res.status(500).json({ error: "Blog detayı alınırken bir hata oluştu." });
+  }
+});
+
+// Create Blog Post (Doctor Admin)
+app.post("/api/admin/blogs", authenticateAdmin, handleBlogUpload, async (req, res) => {
+  const { title, content, video_url, author_name, tags, type } = req.body;
+
+  if (!title || !content) {
+    return res.status(400).json({ error: "Başlık ve içerik alanları zorunludur." });
+  }
+
+  try {
+    const docRes = await db.query("SELECT id, full_name FROM doctors WHERE clinic_id = $1 ORDER BY id ASC LIMIT 1", [req.clinic_id]);
+    const doctorId = docRes.rows[0]?.id || null;
+    const authorName = author_name || docRes.rows[0]?.full_name || req.user.name || "Uzman Psikolog";
+
+    const videoFileObj = Array.isArray(req.files) ? req.files.find(f => f.fieldname === 'video' || (f.mimetype && f.mimetype.startsWith('video/'))) : null;
+    const imageFileObj = Array.isArray(req.files) ? req.files.find(f => f.fieldname === 'image' || (f.mimetype && f.mimetype.startsWith('image/'))) : null;
+
+    let finalVideoUrl = null;
+    if (videoFileObj) {
+      finalVideoUrl = `./uploads/${videoFileObj.filename}`;
+    } else if (video_url && video_url.trim() !== '') {
+      finalVideoUrl = formatVideoEmbedUrl(video_url);
+    }
+
+    let imagePath = null;
+    if (imageFileObj) {
+      imagePath = `./uploads/${imageFileObj.filename}`;
+    }
+
+    // Tipi belirle (Seçim varsa al, yoksa video barındırmasına göre otomatik koy)
+    const postType = type || (finalVideoUrl ? 'video' : 'article');
+
+    const result = await db.query(`
+      INSERT INTO blogs (clinic_id, doctor_id, title, content, video_url, image_path, author_name, tags, type)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING *
+    `, [req.clinic_id, doctorId, title, content, finalVideoUrl, imagePath, authorName, tags || '', postType]);
+
+    res.json({ message: "Blog ve video paylaşımı başarıyla yayınlandı.", blog: result.rows[0] });
+  } catch (err) {
+    console.error("Create blog error:", err);
+    res.status(500).json({ error: "Blog eklenirken sunucu hatası oluştu: " + err.message });
+  }
+});
+
+// Update Blog Post (Doctor Admin)
+app.put("/api/admin/blogs/:id", authenticateAdmin, handleBlogUpload, async (req, res) => {
+  const { id } = req.params;
+  const { title, content, video_url, author_name, tags, type } = req.body;
+
+  if (!title || !content) {
+    return res.status(400).json({ error: "Başlık ve içerik alanları zorunludur." });
+  }
+
+  try {
+    const existingBlog = await db.query("SELECT * FROM blogs WHERE id = $1 AND clinic_id = $2", [id, req.clinic_id]);
+    if (existingBlog.rows.length === 0) {
+      return res.status(404).json({ error: "Güncellenecek blog bulunamadı." });
+    }
+
+    const videoFileObj = Array.isArray(req.files) ? req.files.find(f => f.fieldname === 'video' || (f.mimetype && f.mimetype.startsWith('video/'))) : null;
+    const imageFileObj = Array.isArray(req.files) ? req.files.find(f => f.fieldname === 'image' || (f.mimetype && f.mimetype.startsWith('image/'))) : null;
+
+    let finalVideoUrl = existingBlog.rows[0].video_url;
+    if (videoFileObj) {
+      finalVideoUrl = `./uploads/${videoFileObj.filename}`;
+    } else if (video_url !== undefined && video_url.trim() !== '') {
+      finalVideoUrl = formatVideoEmbedUrl(video_url);
+    }
+
+    let imagePath = existingBlog.rows[0].image_path;
+    if (imageFileObj) {
+      imagePath = `./uploads/${imageFileObj.filename}`;
+    }
+
+    const postType = type || (finalVideoUrl ? 'video' : 'article');
+
+    const result = await db.query(`
+      UPDATE blogs 
+      SET title = $1, content = $2, video_url = $3, image_path = $4, author_name = $5, tags = $6, type = $7, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $8 AND clinic_id = $9
+      RETURNING *
+    `, [title, content, finalVideoUrl, imagePath, author_name || existingBlog.rows[0].author_name, tags || '', postType, id, req.clinic_id]);
+
+    res.json({ message: "Blog gönderisi başarıyla güncellendi.", blog: result.rows[0] });
+  } catch (err) {
+    console.error("Update blog error:", err);
+    res.status(500).json({ error: "Blog güncellenirken hata oluştu: " + err.message });
+  }
+});
+
+// Delete Blog Post (Doctor Admin)
+app.delete("/api/admin/blogs/:id", authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await db.query("DELETE FROM blogs WHERE id = $1 AND clinic_id = $2 RETURNING *", [id, req.clinic_id]);
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Silinecek blog bulunamadı." });
+    }
+    res.json({ message: "Blog gönderisi başarıyla silindi." });
+  } catch (err) {
+    console.error("Delete blog error:", err);
+    res.status(500).json({ error: "Blog silinirken hata oluştu." });
+  }
+});
+
+// Complete Meeting & Seans
+app.post("/api/appointments/:id/meeting/complete", authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const oldAppRes = await db.query("SELECT * FROM appointments WHERE id = $1", [id]);
+    if (oldAppRes.rows.length === 0) {
+      return res.status(404).json({ error: "Randevu bulunamadı." });
+    }
+
+    const oldApp = oldAppRes.rows[0];
+    const oldStatus = oldApp.status || "Bekliyor";
+
+    await db.query("BEGIN");
+
+    const result = await db.query(
+      "UPDATE appointments SET status = 'Tamamlandı', meeting_status = 'Tamamlandı' WHERE id = $1 RETURNING *",
+      [id]
+    );
+    const updatedApp = result.rows[0];
+
+    // Finansal Bakiye İşlemleri
+    if (oldStatus !== "Tamamlandı") {
+      const txCheck = await db.query("SELECT id FROM transactions WHERE appointment_id = $1", [id]);
+      if (txCheck.rowCount === 0) {
+        let price = updatedApp.price ? parseFloat(updatedApp.price) : 0;
+        if (!price && updatedApp.service_id) {
+          const serviceRes = await db.query("SELECT price FROM services WHERE id = $1", [updatedApp.service_id]);
+          if (serviceRes.rowCount > 0 && serviceRes.rows[0].price) {
+            price = parseFloat(serviceRes.rows[0].price);
+          }
+        }
+
+        if (price > 0) {
+          const clinicRateRes = await db.query("SELECT commission_rate FROM clinics WHERE id = $1", [updatedApp.clinic_id]);
+          const commissionRate = parseFloat(clinicRateRes.rows[0]?.commission_rate || 5.00);
+
+          const commission = price * (commissionRate / 100.0);
+          const doctorShare = price * ((100.0 - commissionRate) / 100.0);
+
+          await db.query(
+            `INSERT INTO transactions (clinic_id, appointment_id, amount, commission, doctor_share, type)
+             VALUES ($1, $2, $3, $4, $5, 'earning')`,
+            [updatedApp.clinic_id, id, price, commission, doctorShare]
+          );
+
+          await db.query(
+            "UPDATE clinics SET balance = balance + $1 WHERE id = $2",
+            [doctorShare, updatedApp.clinic_id]
+          );
+
+          await db.query(
+            "UPDATE clinics SET commission_balance = commission_balance + $1 WHERE id = 1",
+            [commission]
+          );
+        }
+      }
+    }
+
+    await db.query("COMMIT");
+    res.json({ message: "Seans başarıyla tamamlandı ve kapatıldı." });
+  } catch (err) {
+    await db.query("ROLLBACK");
+    console.error("Complete meeting error:", err);
+    res.status(500).json({ error: "Seans kapatılırken bir hata oluştu." });
   }
 });
 

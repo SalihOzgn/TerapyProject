@@ -122,5 +122,18 @@
   "admin_col_service": "Hizmet",
   "admin_col_therapist": "Terapist",
   "admin_col_status": "Durum",
-  "admin_col_action": "İşlem"
+  "admin_col_action": "İşlem",
+  "blog_hero_title": "Videolar & Terapi Blogu",
+  "blog_hero_subtitle": "Uzman psikologlarımız tarafından hazırlanan bilgilendirici videolar, terapi rehberleri ve psikoloji makaleleri.",
+  "blog_search_placeholder": "Konu veya başlık ara (ör. kaygı, depresyon, seans)...",
+  "blog_tab_all": "Tümü",
+  "blog_tab_video": "Videolar",
+  "blog_tab_article": "Makaleler & Yazılar",
+  "blog_loading": "İçerikler yükleniyor...",
+  "blog_empty": "Seçilen kategoride henüz yayınlanmış bir içerik bulunmuyor.",
+  "blog_badge_video": "Video",
+  "blog_badge_article": "Makale",
+  "blog_read_more": "Devamını Oku",
+  "blog_watch": "İzle",
+  "blog_read": "Oku"
 }

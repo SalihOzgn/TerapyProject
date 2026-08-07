@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Terapi Seansı | Görüntülü Görüşme</title>
+  
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- Jitsi External API -->
+  <script src="https://meet.jit.si/external_api.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-card: rgba(30, 41, 59, 0.7);
+      --border-color: rgba(255, 255, 255, 0.1);
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --sidebar-width: 380px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header Bar */
+    header.meeting-header {
+      height: 64px;
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-brand i {
+      font-size: 1.6rem;
+      color: var(--primary);
+    }
+
+    .header-brand h1 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .header-center {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 6px 16px;
+      border-radius: 30px;
+      border: 1px solid var(--border-color);
+    }
+
+    .live-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .session-timer {
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: monospace;
+      color: #fff;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-danger {
+      background-color: var(--danger);
+      color: white;
+    }
+    .btn-danger:hover {
+      background-color: #dc2626;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border: 1px solid var(--border-color);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Layout Main */
+    .meeting-layout {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Video Frame Container */
+    .video-container {
+      flex: 1;
+      height: 100%;
+      background: #000;
+      position: relative;
+    }
+
+    #jitsi-container {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Side Panel (Doctor Notes) */
+    .side-panel {
+      width: var(--sidebar-width);
+      height: 100%;
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border-left: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+      z-index: 10;
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-header h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+    }
+
+    .panel-body {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .info-card {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .info-card h4 {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+    .info-row:last-child {
+      margin-bottom: 0;
+    }
+    .info-label {
+      color: var(--text-muted);
+    }
+    .info-value {
+      font-weight: 500;
+      color: #fff;
+    }
+
+    .notes-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .notes-container label {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .notes-textarea {
+      width: 100%;
+      flex: 1;
+      min-height: 220px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+      color: #fff;
+      font-size: 0.95rem;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .notes-textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .panel-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 10px;
+    }
+
+    .save-status {
+      font-size: 0.8rem;
+      color: var(--accent);
+      display: none;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 900px) {
+      header.meeting-header {
+        padding: 0 12px;
+      }
+      .header-brand h1 {
+        display: none;
+      }
+      .side-panel {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        transform: translateX(100%);
+      }
+      .side-panel.active {
+        transform: translateX(0);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header Bar -->
+  <header class="meeting-header">
+    <div class="header-brand">
+      <i class="fa-solid fa-video"></i>
+      <h1>Online Terapi Seansı</h1>
+    </div>
+
+    <div class="header-center">
+      <div class="live-badge">
+        <span class="live-dot"></span>
+        <span id="status-text">Canlı Seans</span>
+      </div>
+      <span style="color: rgba(255,255,255,0.2);">|</span>
+      <div class="session-timer" id="timer">00:00</div>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-secondary" id="togglePanelBtn" title="Seans Notları / Bilgiler">
+        <i class="fa-solid fa-clipboard-user"></i>
+        <span class="btn-text">Seans Detayları</span>
+      </button>
+      <button class="btn btn-danger" id="endCallBtn">
+        <i class="fa-solid fa-phone-slash"></i>
+        <span class="btn-text">Görüşmeyi Sonlandır</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Layout Main -->
+  <main class="meeting-layout">
+    <!-- Video Stream Container -->
+    <div class="video-container">
+      <div id="jitsi-container"></div>
+    </div>
+
+    <!-- Side Panel (Seans Notları ve Bilgiler) -->
+    <aside class="side-panel" id="sidePanel">
+      <div class="panel-header">
+        <h3><i class="fa-solid fa-user-doctor"></i> Seans Detayları</h3>
+        <button class="btn btn-secondary" id="closePanelBtn" style="padding: 4px 8px; font-size: 0.8rem;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="panel-body">
+        <!-- Katılımcı ve Randevu Bilgisi -->
+        <div class="info-card">
+          <h4>Hasta Bilgileri</h4>
+          <div class="info-row">
+            <span class="info-label">Danışan:</span>
+            <span class="info-value" id="patientNameDisplay">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Doktor:</span>
+            <span class="info-value" id="doctorNameDisplay">-</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Hizmet:</span>
+            <span class="info-value" id="serviceNameDisplay">-</span>
+          </div>
+        </div>
+
+        <!-- Doktor Özel Seans Notları (Sadece Doktora Açık) -->
+        <div class="notes-container" id="notesSection">
+          <label for="doctorNotes">
+            <span><i class="fa-solid fa-pen-to-square"></i> Klinik Seans Notları</span>
+            <span class="save-status" id="saveStatus"><i class="fa-solid fa-check"></i> Kaydedildi</span>
+          </label>
+          <textarea class="notes-textarea" id="doctorNotes" placeholder="Seans esnasında danışanınız hakkındaki önemli klinik gözlem ve notlarınızı buraya girebilirsiniz..."></textarea>
+        </div>
+      </div>
+
+      <div class="panel-footer" id="notesFooter">
+        <button class="btn btn-secondary" id="saveNotesBtn" style="flex: 1; justify-content: center;">
+          <i class="fa-solid fa-floppy-disk"></i> Notları Kaydet
+        </button>
+        <button class="btn btn-danger" id="completeMeetingBtn" style="flex: 1; justify-content: center; display: none;">
+          <i class="fa-solid fa-circle-check"></i> Seansı Tamamla
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/assets/js/video-call.js"></script>
+</body>
+</html>

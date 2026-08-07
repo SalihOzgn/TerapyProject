@@ -2,6 +2,8 @@ node_modules
 .env
 .history/
 server.log
+*.log
+server/database.sqlite
 .baileys_auth
 .wwebjs_auth
 nodemon.json
