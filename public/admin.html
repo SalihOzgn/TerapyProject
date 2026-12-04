@@ -511,15 +511,116 @@
           padding: 6px 10px;
         }
       }
+
+      /* Diyetisyen Teması & Özel Stiller */
+      body.dietitian-theme {
+        --verdigris: #10b981;
+        --verdigris-rgb: 16, 185, 129;
+      }
+      body.dietitian-theme .admin-header {
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+      }
+      body.dietitian-theme .admin-sidebar ul li a.active,
+      body.dietitian-theme .admin-sidebar ul li a:hover {
+        background-color: #10b981 !important;
+        color: #ffffff !important;
+      }
+      body.dietitian-theme .btn-save,
+      body.dietitian-theme .btn-primary {
+        background-color: #10b981 !important;
+      }
+      .diet-nav-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 25px;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 10px;
+        flex-wrap: wrap;
+      }
+      .diet-nav-btn {
+        padding: 10px 20px;
+        border-radius: 8px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 1.3rem;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+      }
+      .diet-nav-btn:hover {
+        background: #f1f5f9;
+      }
+      .diet-nav-btn.active {
+        background: #10b981;
+        color: #fff;
+        border-color: #10b981;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+      }
+      .diet-subcard {
+        background: #fff;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+        border: 1px solid #e2e8f0;
+        margin-bottom: 20px;
+      }
+      .calc-result-card {
+        background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+        border: 1px solid #a7f3d0;
+        border-radius: 12px;
+        padding: 20px;
+      }
+      .macro-pill {
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 1.2rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .meal-block {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 14px;
+        margin-bottom: 12px;
+      }
+      .meal-block label {
+        font-weight: 600;
+        color: #1e293b;
+        font-size: 1.3rem;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .meal-block textarea {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 8px;
+        font-family: inherit;
+        font-size: 1.3rem;
+        resize: vertical;
+        min-height: 55px;
+      }
     </style>
   </head>
   <body>
     <div class="overlay" id="mobile-overlay" onclick="toggleMobileMenu()"></div>
-    <header class="admin-header">
+    <header class="admin-header" style="display: flex; align-items: center; justify-content: center; position: relative;">
       <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
         <ion-icon name="menu-outline"></ion-icon>
       </button>
-      <h1 data-i18n="nav_admin">Admin Paneli</h1>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <h1 id="adminPanelTitle" data-i18n="nav_admin">Admin Paneli</h1>
+        <span id="specialistBadge" style="display: none; padding: 4px 12px; border-radius: 20px; font-size: 1.2rem; font-weight: 600;"></span>
+      </div>
     </header>
 
     <div class="admin-container">
@@ -532,6 +633,14 @@
               data-section="dashboard"
               data-i18n="nav_home"
               >Genel Bakış</a
+            >
+          </li>
+          <li id="nav-dietitian-tools" style="display: none;">
+            <a
+              href="#dietitian-tools"
+              data-section="dietitian-tools"
+              style="font-weight: 600; color: #10b981;"
+              >🥗 Diyetisyen & Beslenme</a
             >
           </li>
           <li>
@@ -1894,6 +2003,312 @@
                   <tbody id="withdrawals-history-table">
                     <tr>
                       <td colspan="4" style="text-align: center; padding: 20px; color: #94a3b8;">Yükleniyor...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DİYETİSYEN VE BESLENME ARAÇLARI BÖLÜMÜ -->
+        <section id="dietitian-tools" class="admin-section">
+          <div class="section-header" style="margin-bottom: 25px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+              <div>
+                <h2 style="margin-bottom: 5px; color: #065f46; display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 2.6rem;">🥗</span> Beslenme & Diyetisyen Yönetim Merkezi
+                </h2>
+                <p style="color: #64748b; font-size: 1.4rem;">
+                  Danışanlarınız için Vücut Kitle İndeksi (VKİ), Günlük Kalori/BMR hesaplamaları ve Haftalık Diyet Planlama paneli.
+                </p>
+              </div>
+              <span style="background: #dcfce7; color: #15803d; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 1.3rem;">
+                Diyetisyen Modülü Aktif
+              </span>
+            </div>
+          </div>
+
+          <!-- Alt Sekme Butonları -->
+          <div class="diet-nav-tabs">
+            <button type="button" class="diet-nav-btn active" id="tabBtnCalc" onclick="switchDietTab('calc')">
+              <ion-icon name="calculator-outline"></ion-icon> VKİ & Kalori / Makro Hesaplayıcı
+            </button>
+            <button type="button" class="diet-nav-btn" id="tabBtnPlan" onclick="switchDietTab('plan')">
+              <ion-icon name="restaurant-outline"></ion-icon> Haftalık Diyet Planı Oluşturucu
+            </button>
+            <button type="button" class="diet-nav-btn" id="tabBtnHistory" onclick="switchDietTab('history')">
+              <ion-icon name="list-outline"></ion-icon> Danışan Ölçüm ve Plan Takibi
+            </button>
+          </div>
+
+          <!-- 1. SEKME: VKİ & KALORİ / MAKRO HESAPLAYICI -->
+          <div id="diet-sub-calc">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+              <!-- Form Girdileri -->
+              <div class="diet-subcard">
+                <h3 style="margin-bottom: 18px; color: #1e293b; font-size: 1.6rem; display: flex; align-items: center; gap: 8px;">
+                  <ion-icon name="options-outline" style="color: #10b981;"></ion-icon> Danışan Ölçüm Bilgileri
+                </h3>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                  <div>
+                    <label style="font-size: 1.3rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Cinsiyet</label>
+                    <select id="calcGender" onchange="calculateDietMetrics()" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem;">
+                      <option value="female">Kadın</option>
+                      <option value="male">Erkek</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="font-size: 1.3rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Yaş (Yıl)</label>
+                    <input type="number" id="calcAge" value="28" min="10" max="100" oninput="calculateDietMetrics()" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem;" />
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                  <div>
+                    <label style="font-size: 1.3rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Boy (cm)</label>
+                    <input type="number" id="calcHeight" value="168" min="100" max="230" oninput="calculateDietMetrics()" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 1.3rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Mevcut Kilo (kg)</label>
+                    <input type="number" step="0.1" id="calcWeight" value="68.5" min="30" max="300" oninput="calculateDietMetrics()" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem;" />
+                  </div>
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                  <label style="font-size: 1.3rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Fiziksel Aktivite Düzeyi</label>
+                  <select id="calcActivity" onchange="calculateDietMetrics()" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem;">
+                    <option value="1.2">Masa başı / Hareketsiz (Sedanter)</option>
+                    <option value="1.375" selected>Hafif Aktif (Haftada 1-3 gün spor)</option>
+                    <option value="1.55">Orta Aktif (Haftada 3-5 gün spor)</option>
+                    <option value="1.725">Çok Aktif (Haftada 6-7 gün yoğun spor)</option>
+                  </select>
+                </div>
+
+                <div style="margin-bottom: 18px;">
+                  <label style="font-size: 1.3rem; font-weight: 600; color: #334155; display: block; margin-bottom: 4px;">Beslenme Hedefi</label>
+                  <select id="calcGoal" onchange="calculateDietMetrics()" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem;">
+                    <option value="lose_fast">Hızlı Kilo Verme (-650 kcal)</option>
+                    <option value="lose" selected>Sağlıklı Kilo Verme (-400 kcal)</option>
+                    <option value="maintain">Mevcut Kiloyu Koruma (Dengeli)</option>
+                    <option value="gain">Kilo Alma & Kas Gelişimi (+400 kcal)</option>
+                  </select>
+                </div>
+
+                <button type="button" class="btn-save" onclick="transferCalcToPlan()" style="background: #10b981; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; font-size: 1.4rem;">
+                  <ion-icon name="arrow-forward-outline"></ion-icon> Bu Verileri Diyet Planına Aktar
+                </button>
+              </div>
+
+              <!-- Hesaplama Canlı Sonuç Kartı -->
+              <div class="calc-result-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                  <h3 style="margin-bottom: 15px; color: #065f46; font-size: 1.6rem; display: flex; align-items: center; gap: 8px;">
+                    <ion-icon name="analytics-outline"></ion-icon> Vücut Analizi & Metabolizma Raporu
+                  </h3>
+
+                  <!-- VKİ Göstergesi -->
+                  <div style="background: #fff; border-radius: 10px; padding: 16px; margin-bottom: 15px; border: 1px solid #bbf7d0;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                      <span style="font-size: 1.3rem; color: #64748b; font-weight: 500;">Vücut Kitle İndeksi (VKİ)</span>
+                      <span id="resBmiBadge" style="padding: 3px 10px; border-radius: 12px; font-size: 1.2rem; font-weight: 700; background: #dcfce7; color: #15803d;">Normal</span>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 8px;">
+                      <span id="resBmiValue" style="font-size: 3.2rem; font-weight: 800; color: #0f172a;">24.3</span>
+                      <span style="font-size: 1.4rem; color: #64748b;">kg/m²</span>
+                    </div>
+                    <div style="margin-top: 10px; font-size: 1.2rem; color: #475569;">
+                      <strong>Önerilen İdeal Kilo Aralığı:</strong> <span id="resIdealWeight" style="color: #059669; font-weight: 600;">52.2 kg - 70.5 kg</span>
+                    </div>
+                  </div>
+
+                  <!-- Kalori ve BMR -->
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px;">
+                    <div style="background: #fff; border-radius: 10px; padding: 14px; border: 1px solid #bbf7d0;">
+                      <div style="font-size: 1.2rem; color: #64748b; margin-bottom: 4px;">Bazal Metabolizma (BMR)</div>
+                      <div style="font-size: 2.2rem; font-weight: 700; color: #065f46;"><span id="resBmr">1,475</span> <span style="font-size: 1.2rem; font-weight: 500;">kcal/gün</span></div>
+                      <small style="font-size: 1.1rem; color: #94a3b8;">Dinlenme anı harcaması</small>
+                    </div>
+                    <div style="background: #fff; border-radius: 10px; padding: 14px; border: 1px solid #bbf7d0;">
+                      <div style="font-size: 1.2rem; color: #64748b; margin-bottom: 4px;">Günlük Hedef Kalori</div>
+                      <div style="font-size: 2.2rem; font-weight: 700; color: #10b981;"><span id="resTargetCal">1,628</span> <span style="font-size: 1.2rem; font-weight: 500;">kcal/gün</span></div>
+                      <small style="font-size: 1.1rem; color: #94a3b8;">Hedefe göre ayarlı</small>
+                    </div>
+                  </div>
+
+                  <!-- Günlük Önerilen Makro Dağılımı -->
+                  <div style="background: #fff; border-radius: 10px; padding: 16px; border: 1px solid #bbf7d0;">
+                    <div style="font-size: 1.3rem; font-weight: 600; color: #1e293b; margin-bottom: 10px;">Önerilen Günlük Makro Dağılımı</div>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                      <div class="macro-pill" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;">
+                        🌾 Karb (%45): <span id="resMacroCarb">183g</span>
+                      </div>
+                      <div class="macro-pill" style="background: #fdf2f8; color: #be185d; border: 1px solid #fbcfe8;">
+                        🥩 Protein (%25): <span id="resMacroProt">102g</span>
+                      </div>
+                      <div class="macro-pill" style="background: #fefce8; color: #a16207; border: 1px solid #fef08a;">
+                        🥑 Yağ (%30): <span id="resMacroFat">54g</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="margin-top: 15px; font-size: 1.2rem; color: #047857; text-align: center; background: rgba(16, 185, 129, 0.1); padding: 10px; border-radius: 8px;">
+                  💡 <em>Hesaplama Harris-Benedict ve Dünya Sağlık Örgütü (WHO) VKİ formülleriyle anlık yapılmaktadır.</em>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. SEKME: HAFTALIK DİYET PLANI OLUŞTURUCU -->
+          <div id="diet-sub-plan" style="display: none;">
+            <div class="diet-subcard">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <h3 style="color: #1e293b; font-size: 1.7rem; display: flex; align-items: center; gap: 8px;">
+                  <ion-icon name="nutrition-outline" style="color: #10b981;"></ion-icon> Danışan Beslenme ve Diyet Programı
+                </h3>
+                <div style="display: flex; gap: 10px;">
+                  <button type="button" class="btn-save" onclick="printDietPlan()" style="background: #0ea5e9; padding: 10px 18px; font-size: 1.3rem; display: flex; align-items: center; gap: 6px;">
+                    <ion-icon name="print-outline"></ion-icon> Yazdır / PDF Çıktısı Al
+                  </button>
+                  <button type="button" class="btn-save" onclick="saveDietPlanToDb()" style="background: #10b981; padding: 10px 20px; font-size: 1.3rem; display: flex; align-items: center; gap: 6px;">
+                    <ion-icon name="save-outline"></ion-icon> Danışan Kaydına Ekle
+                  </button>
+                </div>
+              </div>
+
+              <!-- Danışan Bilgileri Şeridi -->
+              <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; margin-bottom: 12px;">
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 700; color: #065f46; display: flex; align-items: center; gap: 5px; margin-bottom: 5px;">
+                      <ion-icon name="person-circle-outline" style="font-size: 1.6rem; color: #10b981;"></ion-icon>
+                      Kliniğe Kayıtlı Danışan (Hasta) *
+                    </label>
+                    <select id="planUserSelect" onchange="onPlanPatientSelected()" style="width: 100%; padding: 9px 12px; border: 2px solid #10b981; border-radius: 8px; font-size: 1.3rem; background: #fff; font-weight: 500;">
+                      <option value="">-- Kliniğinize Kayıtlı Danışan Seçin --</option>
+                      <option value="manual">➕ Kayıtsız Danışan (Manuel Giriş)</option>
+                    </select>
+                    <input type="hidden" id="planUserId" value="" />
+                  </div>
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">Danışan Adı Soyadı *</label>
+                    <input type="text" id="planPatientName" placeholder="Örn: Merve Demir" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; background: #fff;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">Danışan Telefon</label>
+                    <input type="text" id="planPatientPhone" placeholder="05XXXXXXXXX" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; background: #fff;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">Danışan E-posta (Hesap)</label>
+                    <input type="email" id="planPatientEmail" placeholder="danisan@ornek.com" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; background: #fff;" />
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px;">
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">Program / Liste Başlığı</label>
+                    <input type="text" id="planTitle" value="Haftalık Dengeli Beslenme Programı" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; background: #fff;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">Günlük Hedef Kalori (kcal)</label>
+                    <input type="number" id="planTargetCal" placeholder="Örn: 1850" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; background: #fff;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">Günlük Su Hedefi</label>
+                    <input type="text" id="planWater" value="2.5 - 3.0 Litre" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; background: #fff;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 1.2rem; font-weight: 600; color: #334155; display: block; margin-bottom: 5px;">Uygulama / Başlangıç Tarihi</label>
+                    <input type="date" id="planDate" style="width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1.3rem; background: #fff;" />
+                  </div>
+                </div>
+
+                <div id="planPortalSyncBadge" style="display: none; margin-top: 14px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px 14px; color: #065f46; font-size: 1.25rem;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <ion-icon name="checkmark-circle" style="font-size: 2rem; color: #10b981; flex-shrink: 0;"></ion-icon>
+                    <span><strong>Hasta Portalı Entegrasyonu Aktif:</strong> Bu diyet programı danışanın hesabına (<span id="syncUserEmail" style="font-weight: 700; text-decoration: underline;"></span>) doğrudan bağlanacaktır. Danışan kendi hesabına giriş yaptığında profilinde <em>"Beslenme & Diyet Programım"</em> alanında yayınlanacaktır.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Öğün Alanları -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 15px;">
+                <div class="meal-block">
+                  <label><span style="font-size: 1.6rem;">🍳</span> Kahvaltı (08:00 - 09:30)</label>
+                  <textarea id="mealBreakfast" placeholder="Örn: 2 adet haşlanmış yumurta, 1 dilim beyaz peynir, bol maydanoz-dereotu, 5 zeytin, 1 dilim karabuğday ekmeği.">2 adet haşlanmış yumurta, 1 dilim az yağlı peynir, bol yeşillik, 5 adet zeytin, 1-2 dilim tam buğday ekmeği.</textarea>
+                </div>
+
+                <div class="meal-block">
+                  <label><span style="font-size: 1.6rem;">☕</span> 1. Ara Öğün / Kuşluk (11:00)</label>
+                  <textarea id="mealSnack1" placeholder="Örn: 1 fincan yeşil çay, 8-10 adet çiğ badem.">1 fincan yeşil çay veya filtre kahve + 8 adet çiğ badem.</textarea>
+                </div>
+
+                <div class="meal-block">
+                  <label><span style="font-size: 1.6rem;">🥗</span> Öğle Yemeği (12:30 - 14:00)</label>
+                  <textarea id="mealLunch" placeholder="Örn: 150g ızgara tavuk veya köfte, büyük kase mevsim salatası, 1 kase ev yoğurdu.">150g ızgara tavuk göğsü veya hindi, bol limonlu zeytinyağlı mevsim salatası, 4 yemek kaşığı bulgur pilavı, 1 kase yoğurt.</textarea>
+                </div>
+
+                <div class="meal-block">
+                  <label><span style="font-size: 1.6rem;">🍏</span> 2. Ara Öğün / İkindi (16:30)</label>
+                  <textarea id="mealSnack2" placeholder="Örn: 1 porsiyon taze meyve (yeşil elma) + 2 tam ceviz.">1 adet orta boy yeşil elma + 2 tam ceviz içi + tarçınlı ılık su.</textarea>
+                </div>
+
+                <div class="meal-block">
+                  <label><span style="font-size: 1.6rem;">🍲</span> Akşam Yemeği (19:00 - 20:00)</label>
+                  <textarea id="mealDinner" placeholder="Örn: 8 yemek kaşığı kıymalı sebze yemeği, mevsim salatası, 1 bardak ayran.">8 yemek kaşığı zeytinyağlı kabak/ıspanak yemeği, 1 kase cacık, bol yeşil salata (nar ekşisiz).</textarea>
+                </div>
+
+                <div class="meal-block">
+                  <label><span style="font-size: 1.6rem;">🌙</span> Gece / Yatmadan Önce (Varsa)</label>
+                  <textarea id="mealNight" placeholder="Örn: 1 fincan papatya veya rezene çayı.">1 fincan papatya / rezene çayı (şekersiz).</textarea>
+                </div>
+              </div>
+
+              <!-- Özel Notlar ve Tavsiyeler -->
+              <div style="margin-top: 15px; background: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 14px;">
+                <label style="font-weight: 600; color: #92400e; font-size: 1.3rem; display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+                  <ion-icon name="warning-outline"></ion-icon> Özel Notlar, Yasaklar & Tavsiyeler
+                </label>
+                <textarea id="mealNotes" style="width: 100%; border: 1px solid #fde68a; border-radius: 6px; padding: 8px; font-size: 1.3rem; min-height: 60px;">Paketli ve işlenmiş şekerli gıdalardan uzak durulacak. Günde en az 35-40 dakika tempolu yürüyüş hedeflenecek. Akşam 20:00'den sonra katı besin tüketilmeyecektir.</textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. SEKME: DANIŞAN ÖLÇÜM VE PLAN TAKİBİ TABLOSU -->
+          <div id="diet-sub-history" style="display: none;">
+            <div class="diet-subcard">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                <div>
+                  <h3 style="color: #1e293b; font-size: 1.7rem; display: flex; align-items: center; gap: 8px;">
+                    <ion-icon name="clipboard-outline" style="color: #10b981;"></ion-icon> Danışan Ölçüm ve Beslenme Kayıtları
+                  </h3>
+                  <p style="color: #64748b; font-size: 1.3rem;">Kliniğinize kayıtlı danışanların geçmiş vücut ölçümleri, VKİ oranları ve diyet notları.</p>
+                </div>
+                <button type="button" class="btn-save" onclick="switchDietTab('plan')" style="background: #10b981; padding: 10px 18px; font-size: 1.3rem; display: flex; align-items: center; gap: 6px;">
+                  <ion-icon name="add-circle-outline"></ion-icon> Yeni Ölçüm / Plan Ekle
+                </button>
+              </div>
+
+              <!-- Tablo -->
+              <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; font-size: 1.3rem;">
+                  <thead>
+                    <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; text-align: left;">
+                      <th style="padding: 12px 10px; color: #475569;">Tarih</th>
+                      <th style="padding: 12px 10px; color: #475569;">Danışan</th>
+                      <th style="padding: 12px 10px; color: #475569;">Hasta Portalı</th>
+                      <th style="padding: 12px 10px; color: #475569;">Kilo / Boy</th>
+                      <th style="padding: 12px 10px; color: #475569;">VKİ (BMI)</th>
+                      <th style="padding: 12px 10px; color: #475569;">Hedef Kalori</th>
+                      <th style="padding: 12px 10px; color: #475569;">Diyet Planı Notu</th>
+                      <th style="padding: 12px 10px; color: #475569; text-align: center;">İşlem</th>
+                    </tr>
+                  </thead>
+                  <tbody id="diet-measurements-table-body">
+                    <tr>
+                      <td colspan="8" style="text-align: center; padding: 25px; color: #94a3b8;">Kayıtlar yükleniyor...</td>
                     </tr>
                   </tbody>
                 </table>

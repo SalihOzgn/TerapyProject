@@ -54,6 +54,105 @@
         font-size: 1.3rem;
         color: #3730a3;
       }
+      .role-selector-wrapper {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+        margin-bottom: 25px;
+      }
+      .role-card {
+        border: 2px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        position: relative;
+      }
+      .role-card:hover {
+        border-color: #cbd5e1;
+        transform: translateY(-2px);
+      }
+      .role-card.active {
+        border-color: var(--verdigris, #14b8a6);
+        background: rgba(20, 184, 166, 0.05);
+        box-shadow: 0 4px 14px rgba(20, 184, 166, 0.15);
+      }
+      .role-card.active.dietitian-card {
+        border-color: #10b981;
+        background: rgba(16, 185, 129, 0.06);
+        box-shadow: 0 4px 14px rgba(16, 185, 129, 0.18);
+      }
+      .role-card .role-icon {
+        font-size: 2.8rem;
+      }
+      .role-card .role-title {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e293b;
+      }
+      .role-card .role-desc {
+        font-size: 1.2rem;
+        color: #64748b;
+        line-height: 1.3;
+      }
+      .role-card .check-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        color: #fff;
+      }
+      .role-card.active .check-badge {
+        background: var(--verdigris, #14b8a6);
+      }
+      .role-card.active.dietitian-card .check-badge {
+        background: #10b981;
+      }
+      .diet-specialties-container {
+        display: none;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 20px;
+      }
+      .diet-specialties-container.show {
+        display: block;
+      }
+      .chips-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .chip-btn {
+        padding: 6px 12px;
+        border-radius: 20px;
+        border: 1px solid #86efac;
+        background: #fff;
+        font-size: 1.2rem;
+        color: #166534;
+        cursor: pointer;
+        transition: all 0.2s;
+        user-select: none;
+      }
+      .chip-btn.selected {
+        background: #10b981;
+        color: #fff;
+        border-color: #10b981;
+        font-weight: 600;
+      }
     </style>
   </head>
 
@@ -69,16 +168,34 @@
           <span data-i18n="back">Geri</span>
         </a>
         <section class="signup-container">
-          <div class="signup-form-wrapper" style="max-width: 600px;">
-            <h2 style="margin-bottom: 10px;">Hizmet Veren Başvurusu</h2>
-            <p style="margin-bottom: 25px; color: #666; font-size: 1.4rem;">Sisteme kayıt olarak kendi online kliniğinizi saniyeler içinde kurun.</p>
+          <div class="signup-form-wrapper" style="max-width: 620px;">
+            <h2 style="margin-bottom: 8px;">Hizmet Veren Başvurusu</h2>
+            <p style="margin-bottom: 22px; color: #666; font-size: 1.4rem;">Uzmanlık alanınızı seçin, kendi online danışmanlık sayfanızı saniyeler içinde açın.</p>
             
-            <div class="info-box">
+            <div class="role-selector-wrapper">
+              <div class="role-card active" id="cardPsychologist" onclick="selectSpecialist('psychologist')">
+                <span class="role-icon">🧠</span>
+                <span class="role-title">Psikolog / Terapist</span>
+                <span class="role-desc">Ruh sağlığı, klinik psikoloji ve danışmanlık seansları.</span>
+                <span class="check-badge">✓</span>
+              </div>
+              <div class="role-card dietitian-card" id="cardDietitian" onclick="selectSpecialist('dietitian')">
+                <span class="role-icon">🥗</span>
+                <span class="role-title">Diyetisyen / Beslenme</span>
+                <span class="role-desc">Beslenme danışmanlığı, kilo yönetimi ve diyet planları.</span>
+                <span class="check-badge">✓</span>
+              </div>
+            </div>
+
+            <div class="info-box" id="infoBox">
               <ion-icon name="information-circle-outline" style="vertical-align: middle; font-size: 1.8rem;"></ion-icon>
               Başvurunuz yapıldıktan sonra Süper Admin tarafından incelenecek ve onaylandığında size e-posta ile bilgi verilecektir.
             </div>
 
             <form id="doctorSignupForm">
+              <input type="hidden" name="specialist_type" id="specialist_type" value="psychologist" />
+              <input type="hidden" name="specialties" id="specialties" value="" />
+
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                 <div class="input-field-group">
                   <label for="name">Ad Soyad *</label>
@@ -87,6 +204,24 @@
                 <div class="input-field-group">
                   <label for="title">Ünvan</label>
                   <input type="text" id="title" name="title" placeholder="Örn: Klinik Psikolog" />
+                </div>
+              </div>
+
+              <!-- Diyetisyen Uzmanlık Alanları Seçimi -->
+              <div class="diet-specialties-container" id="dietSpecialtiesBox">
+                <div style="font-weight: 600; color: #166534; font-size: 1.3rem; display: flex; align-items: center; gap: 6px;">
+                  <ion-icon name="nutrition-outline" style="font-size: 1.6rem;"></ion-icon>
+                  Beslenme & Diyet Odak Alanlarınız (Birden fazla seçebilirsiniz):
+                </div>
+                <div class="chips-wrapper" id="chipsWrapper">
+                  <span class="chip-btn" onclick="toggleChip(this, 'Kilo Verme & Alma')">🍏 Kilo Verme & Alma</span>
+                  <span class="chip-btn" onclick="toggleChip(this, 'Sporcu Beslenmesi')">⚡ Sporcu Beslenmesi</span>
+                  <span class="chip-btn" onclick="toggleChip(this, 'İnsülin Direnci & Diyabet')">🩸 İnsülin Direnci & Diyabet</span>
+                  <span class="chip-btn" onclick="toggleChip(this, 'Ketojenik & Aralıklı Oruç')">🥑 Aralıklı Oruç & Keto</span>
+                  <span class="chip-btn" onclick="toggleChip(this, 'Gebe & Emziren Beslenmesi')">👶 Gebelik & Emzirme</span>
+                  <span class="chip-btn" onclick="toggleChip(this, 'Yeme Bozuklukları')">🕊️ Yeme Bozuklukları</span>
+                  <span class="chip-btn" onclick="toggleChip(this, 'Sindirim & Eliminasyon')">🌾 Eliminasyon & Sindirim</span>
+                  <span class="chip-btn" onclick="toggleChip(this, 'Çocuk & Ergen Beslenmesi')">🧒 Çocuk & Ergen</span>
                 </div>
               </div>
 
@@ -111,9 +246,9 @@
               </div>
 
               <div class="input-field-group">
-                <label for="document">Diploma veya Yetkinlik Belgesi (PDF/Görsel) *</label>
+                <label for="document" id="docLabel">Diploma veya Yetkinlik Belgesi (PDF/Görsel) *</label>
                 <input type="file" id="document" name="document" accept=".pdf, image/*" required style="padding: 10px; border: 1px solid #ddd; border-radius: 8px; width: 100%; background: #f9f9f9;" />
-                <small style="color: #888; margin-top: 5px; display: block;">Başvurunuzun onaylanması için diploma veya uzmanlık belgenizi yüklemeniz zorunludur.</small>
+                <small id="docHint" style="color: #888; margin-top: 5px; display: block;">Başvurunuzun onaylanması için diploma veya uzmanlık belgenizi yüklemeniz zorunludur.</small>
               </div>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
@@ -138,7 +273,7 @@
                 </div>
               </div>
 
-              <button type="submit" class="signup-btn" style="margin-top: 20px;">Başvuruyu Tamamla</button>
+              <button type="submit" class="signup-btn" id="submitBtn" style="margin-top: 20px;">Başvuruyu Tamamla</button>
             </form>
             
             <div class="form-links">
@@ -162,6 +297,59 @@
 
     <script src="./assets/js/script.js"></script>
     <script>
+      let selectedSpecialistType = 'psychologist';
+      let selectedChips = new Set();
+
+      function selectSpecialist(type) {
+        selectedSpecialistType = type;
+        document.getElementById('specialist_type').value = type;
+
+        const cardPsy = document.getElementById('cardPsychologist');
+        const cardDiet = document.getElementById('cardDietitian');
+        const dietBox = document.getElementById('dietSpecialtiesBox');
+        const nameInput = document.getElementById('name');
+        const titleInput = document.getElementById('title');
+        const subInput = document.getElementById('subdomain');
+        const docLabel = document.getElementById('docLabel');
+        const docHint = document.getElementById('docHint');
+        const submitBtn = document.getElementById('submitBtn');
+
+        if (type === 'dietitian') {
+          cardPsy.classList.remove('active');
+          cardDiet.classList.add('active');
+          dietBox.classList.add('show');
+          nameInput.placeholder = 'Örn: Uzm. Dyt. Elif Kaya';
+          titleInput.value = (titleInput.value === 'Klinik Psikolog' || !titleInput.value) ? 'Uzman Diyetisyen' : titleInput.value;
+          titleInput.placeholder = 'Örn: Uzman Diyetisyen';
+          subInput.placeholder = 'dyt-elif-kaya';
+          docLabel.textContent = 'Beslenme ve Diyetetik Lisans/Uzmanlık Belgesi *';
+          docHint.textContent = 'Diyetisyenlik başvurunuzun onaylanması için lisans veya uzmanlık belgenizi yükleyin.';
+          submitBtn.style.background = '#10b981';
+        } else {
+          cardDiet.classList.remove('active');
+          cardPsy.classList.add('active');
+          dietBox.classList.remove('show');
+          nameInput.placeholder = 'Örn: Uzm. Psk. Ahmet Yılmaz';
+          titleInput.value = (titleInput.value === 'Uzman Diyetisyen' || !titleInput.value) ? 'Klinik Psikolog' : titleInput.value;
+          titleInput.placeholder = 'Örn: Klinik Psikolog';
+          subInput.placeholder = 'ahmet-yilmaz';
+          docLabel.textContent = 'Diploma veya Yetkinlik Belgesi (PDF/Görsel) *';
+          docHint.textContent = 'Başvurunuzun onaylanması için diploma veya uzmanlık belgenizi yüklemeniz zorunludur.';
+          submitBtn.style.background = '';
+        }
+      }
+
+      function toggleChip(el, name) {
+        if (selectedChips.has(name)) {
+          selectedChips.delete(name);
+          el.classList.remove('selected');
+        } else {
+          selectedChips.add(name);
+          el.classList.add('selected');
+        }
+        document.getElementById('specialties').value = Array.from(selectedChips).join(', ');
+      }
+
       // Subdomain önizleme (localhost veya canlı duruma göre)
       const host = window.location.host;
       const preview = document.getElementById('subdomain-preview');

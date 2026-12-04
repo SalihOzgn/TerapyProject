@@ -1,10 +1,40 @@
 document.addEventListener("DOMContentLoaded", async function () {
+  const isSubdomain = await checkIsSubdomain();
+  if (!isSubdomain) {
+    window.location.replace("index.html");
+    return;
+  }
+
   const blogGrid = document.getElementById("blog-grid");
   const blogSearchInput = document.getElementById("blogSearchInput");
   const tabButtons = document.querySelectorAll(".blog-tab-btn");
 
   let allBlogs = [];
   let currentTab = "all";
+
+  async function checkIsSubdomain() {
+    const hostname = window.location.hostname;
+    let isSub = false;
+    if (hostname.includes('.localhost') && hostname !== 'localhost') {
+      isSub = true;
+    } else if (hostname.split('.').length >= 3 && hostname.split('.')[0] !== 'www') {
+      isSub = true;
+    }
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('test_subdomain')) {
+      isSub = true;
+    }
+    try {
+      const res = await fetch("/api/site-content" + (window.location.search || ""));
+      const data = await res.json();
+      if (data && data.clinic_id && data.clinic_id !== 1) {
+        isSub = true;
+      }
+    } catch (e) {
+      console.error("Domain check error:", e);
+    }
+    return isSub;
+  }
 
   // Fetch blogs from API
   async function fetchBlogs() {

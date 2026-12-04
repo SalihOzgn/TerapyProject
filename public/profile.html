@@ -12,78 +12,6 @@
     <link rel="stylesheet" href="./assets/css/style.css" />
     <script src="./assets/js/i18n.js"></script>
     <style>
-      /* Navbar Optimizasyonu */
-      @media (min-width: 1200px) {
-        .container {
-          max-width: 1450px !important; /* Yazılar büyüdüğü için alan iyice genişletildi */
-        }
-        .header .logo img {
-          height: 90px !important; /* Logo orijinal boyutuna yakın bir seviyeye büyütüldü */
-        }
-        .navbar-list {
-          gap: 20px !important;
-        }
-        .navbar-link {
-          font-size: 1.8rem !important; /* Yazılar belirgin şekilde büyütüldü */
-          padding-inline: 18px !important;
-          white-space: nowrap !important;
-          font-weight: 600 !important;
-        }
-        .navbar-item .btn {
-          padding: 10px 20px !important;
-          font-size: 1.5rem !important;
-        }
-      }
-
-      .lang-switcher {
-        margin-left: 10px;
-        display: flex;
-        align-items: center;
-      }
-      .lang-toggle-btn {
-        background: var(--verdigris);
-        color: white;
-        border: none;
-        padding: 4px 10px;
-        border-radius: 20px;
-        cursor: pointer;
-        font-weight: 500;
-        font-size: 1.1rem; /* Buton küçük kalmaya devam ediyor */
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        transition: all 0.2s ease;
-      }
-      .lang-toggle-btn:hover {
-        background: var(--midnight-green);
-      }
-      .lang-toggle-btn ion-icon {
-        font-size: 1.4rem;
-      }
-
-      .navbar-item .btn {
-        padding: 6px 15px !important;
-        font-size: 1.3rem !important;
-        min-height: auto !important;
-      }
-
-      @media (min-width: 1200px) {
-        .navbar-list {
-          align-items: center;
-        }
-        .auth-item {
-          margin-left: 10px;
-        }
-        .auth-item:first-of-type {
-          margin-left: auto;
-        }
-        .navbar-link.btn {
-          padding: 6px 16px;
-          font-size: 1.4rem;
-          white-space: nowrap;
-        }
-      }
-
       .profile-container { margin-top: 120px; padding-bottom: 60px; }
       .profile-card { background: white; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); padding: 30px; margin-bottom: 30px; }
       .profile-title { margin-bottom: 25px; color: var(--verdigris); border-bottom: 2px solid #eee; padding-bottom: 10px; }
@@ -100,7 +28,204 @@
       @media (max-width: 768px) {
         .appointment-table { display: block; overflow-x: auto; }
       }
+
+      /* Diyetisyen Kişiye Özel Beslenme Planı Kartı */
+      .diet-plan-card {
+        border-top: 5px solid #10b981;
+        position: relative;
+        border-radius: 15px;
+      }
+      .diet-plan-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 25px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .diet-plan-title-wrap h2 {
+        color: #065f46;
+        font-size: 2.2rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+      .diet-plan-subtitle {
+        color: #64748b;
+        font-size: 1.35rem;
+      }
+      .diet-header-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .btn-diet-action {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 1.3rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-decoration: none;
+        border: none;
+      }
+      .btn-diet-print {
+        background: #0284c7;
+        color: white;
+      }
+      .btn-diet-print:hover {
+        background: #0369a1;
+      }
+      .btn-diet-wa {
+        background: #25d366;
+        color: white;
+      }
+      .btn-diet-wa:hover {
+        background: #1eb956;
+      }
+      .diet-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 15px;
+        margin-bottom: 25px;
+      }
+      .diet-meta-item {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .diet-meta-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.2rem;
+        flex-shrink: 0;
+      }
+      .diet-meta-label {
+        font-size: 1.2rem;
+        color: #64748b;
+        font-weight: 500;
+        margin-bottom: 2px;
+      }
+      .diet-meta-val {
+        font-size: 1.6rem;
+        color: #1e293b;
+        font-weight: 700;
+      }
+      .diet-meals-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 18px;
+        margin-bottom: 25px;
+      }
+      .diet-meal-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 18px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .diet-meal-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+        border-color: #cbd5e1;
+      }
+      .diet-meal-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px dashed #e2e8f0;
+      }
+      .diet-meal-name {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .diet-meal-time {
+        font-size: 1.2rem;
+        background: #f1f5f9;
+        color: #475569;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-weight: 600;
+      }
+      .diet-meal-content {
+        font-size: 1.35rem;
+        color: #334155;
+        line-height: 1.6;
+        white-space: pre-line;
+      }
+      .diet-notes-box {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 12px;
+        padding: 18px;
+        margin-bottom: 20px;
+      }
+      .diet-notes-title {
+        color: #92400e;
+        font-size: 1.5rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      .diet-notes-content {
+        color: #78350f;
+        font-size: 1.35rem;
+        line-height: 1.6;
+        white-space: pre-line;
+      }
+      .diet-doctor-banner {
+        background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+        border: 1px solid #bbf7d0;
+        border-radius: 12px;
+        padding: 16px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 15px;
+      }
+      @media print {
+        body * { visibility: hidden; }
+        #patientDietPlanSection, #patientDietPlanSection * { visibility: visible; }
+        #patientDietPlanSection {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          box-shadow: none !important;
+          border: none !important;
+          padding: 0 !important;
+        }
+        .diet-header-actions, .header, .footer { display: none !important; }
+      }
     </style>
+
   </head>
   <body id="top">
     <header class="header" data-header>
@@ -144,18 +269,18 @@
               <a href="service.html" class="navbar-link title-md" data-i18n="nav_services">Hizmetler</a>
             </li>
 
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-doctors">
               <a href="doctors.html" class="navbar-link title-md" data-i18n="nav_doctors">Doktorlar</a>
             </li>
 
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-blog">
               <a href="blog.html" class="navbar-link title-md">Blog & Videolar</a>
             </li>
 
             <li class="navbar-item">
               <a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a>
             </li>
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-appointment">
               <a
                 href="appointment.html"
                 class="navbar-link title-md"
@@ -270,6 +395,11 @@
                 <button type="button" id="deleteAccountBtn" class="btn has-before" style="background-color: #dc3545; border-color: #dc3545;">Hesabımı Sil</button>
               </div>
             </form>
+          </div>
+
+          <!-- Kişiye Özel Beslenme ve Diyet Listesi Alanı -->
+          <div id="patientDietPlanSection" class="profile-card diet-plan-card" style="display: none;">
+            <!-- Dinamik Olarak profile.js tarafından doldurulacaktır -->
           </div>
 
           <div class="profile-card">

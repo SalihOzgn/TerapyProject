@@ -55,6 +55,8 @@ async function runMigrations() {
     try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS meeting_room VARCHAR(100);`); } catch(e){}
     try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS meeting_notes TEXT;`); } catch(e){}
     try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS meeting_status VARCHAR(20) DEFAULT 'Bekliyor';`); } catch(e){}
+    try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS is_preliminary BOOLEAN DEFAULT false;`); } catch(e){}
+    try { await pool.query(`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS duration INTEGER DEFAULT 60;`); } catch(e){}
 
     // 2. services
     await pool.query(`
@@ -72,6 +74,8 @@ async function runMigrations() {
     try { await pool.query(`ALTER TABLE services ADD COLUMN IF NOT EXISTS price DECIMAL(10, 2);`); } catch(e){}
     try { await pool.query(`ALTER TABLE services ALTER COLUMN dsc TYPE TEXT;`); } catch(e){}
     try { await pool.query(`ALTER TABLE services ADD COLUMN IF NOT EXISTS clinic_id INTEGER DEFAULT 1 REFERENCES clinics(id);`); } catch(e){}
+    try { await pool.query(`ALTER TABLE services ADD COLUMN IF NOT EXISTS is_preliminary BOOLEAN DEFAULT false;`); } catch(e){}
+    try { await pool.query(`ALTER TABLE services ADD COLUMN IF NOT EXISTS duration INTEGER DEFAULT 60;`); } catch(e){}
 
     // 3. doctors
     await pool.query(`
@@ -234,6 +238,59 @@ async function runMigrations() {
     `);
     try { await pool.query("ALTER TABLE blogs ADD COLUMN IF NOT EXISTS type VARCHAR(50) DEFAULT 'article';"); } catch(e){}
 
+    // 9. Diyetisyen & Uzmanlık Rolü ve Danışan Beslenme/Ölçüm Tablosu
+    try { await pool.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+    try { await pool.query(`ALTER TABLE doctors ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+    try { await pool.query(`ALTER TABLE doctors ADD COLUMN IF NOT EXISTS specialties TEXT;`); } catch(e){}
+    try { await pool.query(`ALTER TABLE doctors ADD COLUMN IF NOT EXISTS education TEXT;`); } catch(e){}
+    try { await pool.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS clinic_requests (
+        id SERIAL PRIMARY KEY,
+        doctor_name VARCHAR(255) NOT NULL,
+        doctor_title VARCHAR(255),
+        email VARCHAR(100) NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        subdomain VARCHAR(100) NOT NULL,
+        phone VARCHAR(20),
+        status VARCHAR(20) DEFAULT 'pending',
+        tc_no VARCHAR(11),
+        diploma_no VARCHAR(50),
+        document_path TEXT,
+        specialist_type VARCHAR(50) DEFAULT 'psychologist',
+        specialties TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    try { await pool.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+    try { await pool.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS specialties TEXT;`); } catch(e){}
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS diet_measurements (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        patient_name VARCHAR(255) NOT NULL,
+        patient_email VARCHAR(255),
+        patient_phone VARCHAR(50),
+        measurement_date DATE DEFAULT CURRENT_DATE,
+        weight DECIMAL(5, 2),
+        height DECIMAL(5, 2),
+        bmi DECIMAL(4, 1),
+        body_fat DECIMAL(4, 1),
+        waist DECIMAL(5, 2),
+        hip DECIMAL(5, 2),
+        chest DECIMAL(5, 2),
+        target_calories INTEGER,
+        diet_notes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    try { await pool.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;`); } catch(e){}
+    try { await pool.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS title VARCHAR(255);`); } catch(e){}
+    try { await pool.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS water_target VARCHAR(100);`); } catch(e){}
+    try { await pool.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;`); } catch(e){}
+
     // 8. Geçmiş tamamlanmış randevuları işlemlere ve bakiyelere yansıtma (Backfill)
     const unbackfilledApps = await pool.query(`
       SELECT a.*, s.price as service_price 
@@ -277,6 +334,28 @@ async function runMigrations() {
         }
       }
       console.log("Geçmiş veriler başarıyla aktarıldı.");
+    }
+
+    // Diyetisyen klinikleri için ilk seans ön görüşmesi hizmeti kontrolü
+    try {
+      const dietitianClinics = await pool.query(
+        "SELECT id FROM clinics WHERE specialist_type = 'dietitian'"
+      );
+      for (const dClinic of dietitianClinics.rows) {
+        const existingService = await pool.query(
+          "SELECT id FROM services WHERE clinic_id = $1 AND is_preliminary = true LIMIT 1",
+          [dClinic.id]
+        );
+        if (existingService.rowCount === 0) {
+          await pool.query(
+            `INSERT INTO services (clinic_id, title, dsc, price, image_path, is_preliminary, duration)
+             VALUES ($1, 'İlk Seans Ön Görüşmesi (20 Dk)', 'İlk defa randevu alacak danışanlara özel 20 dakikalık ücretsiz tanışma ve ihtiyaç analizi görüşmesi.', 0.00, './assets/images/service-1.png', true, 20)`,
+            [dClinic.id]
+          );
+        }
+      }
+    } catch (dErr) {
+      console.warn("Diyetisyen ön görüşme migration uyarısı:", dErr.message);
     }
 
     console.log("Tüm migrationlar başarıyla tamamlandı.");

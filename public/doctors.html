@@ -10,7 +10,7 @@
   -->
     <title>Online Fast Terapi - doctors</title>
     <meta name="title" content="Doclab - home" />
-    <meta name="description" content=" Fast Terapi - Uzman Terapist Kadromuz" />
+    <meta name="description" content=" Fast Terapi - Uzman Kadromuz" />
 
     <!-- 
     - favicon
@@ -44,123 +44,30 @@
     <script src="./assets/js/i18n.js"></script>
 
     <style>
-      /* Navbar Optimizasyonu */
-      @media (min-width: 1200px) {
-        .container {
-          max-width: 1450px !important;
-        }
-        .header .logo img {
-          height: 90px !important;
-        }
-        .navbar-list {
-          gap: 20px !important;
-        }
-        .navbar-link {
-          font-size: 1.8rem !important;
-          padding-inline: 18px !important;
-          white-space: nowrap !important;
-          font-weight: 600 !important;
-        }
-        .navbar-item .btn {
-          padding: 10px 20px !important;
-          font-size: 1.5rem !important;
-        }
-      }
-
-      .lang-switcher {
-        margin-left: 10px;
-        display: flex;
-        align-items: center;
-      }
-      .lang-toggle-btn {
-        background: var(--verdigris);
-        color: white;
-        border: none;
-        padding: 4px 10px;
-        border-radius: 20px;
-        cursor: pointer;
-        font-weight: 500;
-        font-size: 1.1rem;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        transition: all 0.2s ease;
-      }
-      .lang-toggle-btn:hover {
-        background: var(--midnight-green);
-      }
-      .lang-toggle-btn ion-icon {
-        font-size: 1.4rem;
-      }
-      .whatsapp-fab {
-        position: fixed;
-        bottom: 20px;
-        left: 20px;
-        width: 60px;
-        height: 60px;
-        background-color: #25d366;
-
-        border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-        z-index: 1000;
-      }
-
-      .whatsapp-fab img {
-        width: 36px;
-        height: 36px;
-      }
-
-      .navbar-item .btn {
-        padding: 6px 15px !important;
-        font-size: 1.3rem !important;
-        min-height: auto !important;
-      }
-
-      @media (min-width: 1200px) {
-        .navbar-list {
-          align-items: center;
-        }
-        .auth-item {
-          margin-left: 10px;
-        }
-        .auth-item:first-of-type {
-          margin-left: auto;
-        }
-        .navbar-link.btn {
-          padding: 6px 16px;
-          font-size: 1.4rem;
-          white-space: nowrap;
-        }
-      }
-
       /* Box container ve kartlar */
       .box-container {
         display: flex;
         flex-wrap: wrap;
-        gap: 15px;
+        gap: 25px;
         justify-content: center;
         margin-top: 30px;
       }
 
       .box {
-        width: 320px;
-        perspective: 1000px; /* 3D efekt için */
+        width: 340px;
+        perspective: 1000px;
         background: transparent;
         border: none;
         box-shadow: none;
         padding: 0;
-        cursor: pointer;
       }
 
       .card-inner {
         position: relative;
         width: 100%;
-        height: 480px; /* Kart yüksekliği arttırıldı */
+        height: 520px;
         text-align: center;
-        transition: transform 0.8s;
+        transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
         transform-style: preserve-3d;
       }
 
@@ -174,32 +81,34 @@
         height: 100%;
         -webkit-backface-visibility: hidden;
         backface-visibility: hidden;
-        border-radius: 10px;
-        border: 1px solid #ddd;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        padding: 15px;
+        border-radius: 16px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07);
+        padding: 18px 16px;
         background: #fff;
         display: flex;
         flex-direction: column;
-        justify-content: center;
+        justify-content: space-between;
         align-items: center;
+        box-sizing: border-box;
       }
 
       .card-back {
         transform: rotateY(180deg);
-        background-color: var(--verdigris);
-        color: white;
-        padding: 20px;
+        background: #ffffff;
+        color: #1e293b;
+        border: 2px solid var(--verdigris);
+        padding: 20px 18px;
       }
 
       .card-back h3 {
-        color: white !important;
-        margin-bottom: 15px;
+        margin-bottom: 12px;
       }
 
       .card-back p {
-        font-size: 1.4rem;
-        line-height: 1.6;
+        font-size: 1.35rem;
+        line-height: 1.65;
+        color: #334155;
       }
 
       .box img {
@@ -328,13 +237,6 @@
     <link rel="preload" as="image" href="./assets/images/hero-bg.png" />
   </head>
 
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      if (typeof initAuthUI === 'function') {
-        initAuthUI();
-      }
-    });
-  </script>
 
   <script>
     // Redirect if on a subdomain (Doctors page is only for main domain)
@@ -348,8 +250,12 @@
         const parts = host.split('.');
         if (parts.length >= 3 && parts[0] !== 'www') isSubdomain = true;
       }
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('test_subdomain')) {
+        isSubdomain = true;
+      }
       if (isSubdomain) {
-        window.location.href = 'index.html';
+        window.location.replace('index.html');
       }
     })();
   </script>
@@ -417,19 +323,7 @@
             </li>
 
             <li class="navbar-item">
-              <a href="blog.html" class="navbar-link title-md">Blog & Videolar</a>
-            </li>
-
-            <li class="navbar-item">
               <a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a>
-            </li>
-            <li class="navbar-item">
-              <a
-                href="appointment.html"
-                class="navbar-link title-md"
-                data-i18n="nav_appointment"
-                >Randevu Al</a
-              >
             </li>
             <li class="navbar-item auth-item" id="loginItem">
               <a href="login.html" class="navbar-link title-md" data-i18n="nav_login">Giriş Yap</a>
@@ -511,8 +405,8 @@
         <section class="section hero" aria-label="doctors">
           <div class="container">
             <div class="hero-content">
-              <h1 class="headline-lg hero-title" data-reveal="left" data-i18n="doctors_title">
-                Terapistlerimizle Tanışın.
+              <h1 class="headline-lg hero-title" data-reveal="left" data-i18n="doctors_hero_title">
+                Uzmanlarımızla Tanışın.
               </h1>
             </div>
             <figure class="hero-banner" data-reveal="right">
@@ -530,17 +424,28 @@
 
         <section class="doctors" id="doctors" style="padding-top: 60px">
           <div class="container">
-            <p class="section-subtitle title-lg" data-reveal="left" data-i18n="insights_from_therapist">
-              Terapist Rehberi
+            <p class="section-subtitle title-lg" data-reveal="left" data-i18n="doctors_subtitle">
+              Uzman Rehberi
             </p>
             <h2
               class="headline-md"
               data-reveal="left"
-              style="margin-bottom: 30px"
+              style="margin-bottom: 20px"
               data-i18n="doctors_title"
             >
-              Terapistlerimizi Keşfedin
+              Uzmanlarımızı Keşfedin
             </h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap;" id="branchFilterWrapper">
+              <button type="button" class="btn has-before branch-tab active" onclick="filterSpecialists('all', this)" style="padding: 8px 18px; font-size: 1.3rem; min-height: 38px;">
+                <span class="span">Tümü</span>
+              </button>
+              <button type="button" class="btn has-before branch-tab" onclick="filterSpecialists('psychologist', this)" style="padding: 8px 18px; font-size: 1.3rem; min-height: 38px; background: #fff; color: #1e293b; border: 1px solid #cbd5e1;">
+                <span class="span">🧠 Psikologlar & Terapistler</span>
+              </button>
+              <button type="button" class="btn has-before branch-tab" onclick="filterSpecialists('dietitian', this)" style="padding: 8px 18px; font-size: 1.3rem; min-height: 38px; background: #fff; color: #1e293b; border: 1px solid #cbd5e1;">
+                <span class="span">🥗 Diyetisyenler & Beslenme</span>
+              </button>
+            </div>
             <div class="box-container" id="therapist-container"></div>
           </div>
         </section>
@@ -816,15 +721,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="email_main">Ana E-posta</span> :
-                    <a href="mailto:contact@therapy.com" class="contact-link"
-                      >contact@&shy;therapy.com</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="email_inquiry">Sorularınız İçin</span> :
-                    <a href="mailto:Info@therapy.com" class="contact-link"
-                      >Info@therapy.com</a
+                    <span data-i18n="email_main">E-posta</span> :
+                    <a href="mailto:contact@fastterapi.com" class="contact-link dynamic-email"
+                      >contact@fastterapi.com</a
                     >
                   </p>
                 </div>
@@ -835,15 +734,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="phone_office">Ofis Telefonu</span> :
-                    <a href="tel:0029129102320" class="contact-link"
+                    <span data-i18n="phone_office">Telefon</span> :
+                    <a href="tel:0029129102320" class="contact-link dynamic-phone"
                       >0029129102320</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="phone_mobile">Cep Telefonu</span> :
-                    <a href="tel:000232439493" class="contact-link"
-                      >000 2324 39493</a
                     >
                   </p>
                 </div>
@@ -860,7 +753,7 @@
             </p>
             <address class="address">
               <ion-icon name="map-outline"></ion-icon>
-              <span class="text" data-i18n="address_label">
+              <span class="text dynamic-address">
                 Turgut Özal Caddesi <br />
                 Adana, Çukurova 12345
               </span>
@@ -995,142 +888,198 @@
     </a>
 
   <script>
+    let allSpecialistsData = [];
+    let currentFilterType = 'all';
+
+    window.filterSpecialists = function(type, btn) {
+      currentFilterType = type;
+      document.querySelectorAll('.branch-tab').forEach(b => {
+        b.classList.remove('active');
+        b.style.background = '#fff';
+        b.style.color = '#1e293b';
+        b.style.borderColor = '#cbd5e1';
+      });
+      if (btn) {
+        btn.classList.add('active');
+        btn.style.background = '';
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }
+
+      let filtered = allSpecialistsData;
+      if (type === 'dietitian') {
+        filtered = allSpecialistsData.filter(t => t.specialist_type === 'dietitian' || (t.title && t.title.toLowerCase().includes('diyetisyen')));
+      } else if (type === 'psychologist') {
+        filtered = allSpecialistsData.filter(t => t.specialist_type !== 'dietitian' && (!t.title || !t.title.toLowerCase().includes('diyetisyen')));
+      }
+
+      renderSpecialistsList(filtered);
+    };
+
+    async function renderSpecialistsList(data) {
+      const container = document.getElementById("therapist-container");
+      if (!container) return;
+
+      if (!data || data.length === 0) {
+        container.innerHTML = "<p style='text-align:center; width:100%; font-size:1.5rem; color:#64748b; padding: 40px;'>Bu kategoride henüz kayıtlı uzman bulunmamaktadır.</p>";
+        return;
+      }
+
+      container.innerHTML = ""; 
+
+      for (const therapist of data) {
+        if (therapist.is_active === false) continue;
+
+        const isDiet = therapist.specialist_type === 'dietitian' || (therapist.title && therapist.title.toLowerCase().includes('diyetisyen'));
+
+        const box = document.createElement("div");
+        box.className = "box";
+        box.style.opacity = "1";
+        box.style.visibility = "visible";
+        box.style.transform = "translateY(0)";
+
+        let title = therapist.title || (isDiet ? "Uzman Diyetisyen" : "Uzman Terapist");
+        let bio = therapist.about_text || therapist.bio || "";
+        let aboutLabel = "Hakkında Detaylı Bilgi";
+        let btnLabel = isDiet ? "Kliniği Ziyaret Et & Diyet Randevusu" : "Kliniği Ziyaret Et & Terapi Randevusu";
+
+        try {
+          if (window.i18n && typeof window.i18n.t === 'function') {
+            title = await window.i18n.t(title) || title;
+            bio = await window.i18n.t(bio) || bio;
+            aboutLabel = await window.i18n.t("footer_about_title") || "Hakkında Detaylı Bilgi";
+          }
+        } catch (e) {
+          console.warn("Translation failed for:", therapist.full_name, e);
+        }
+
+        const shortBio = bio.length > 800 ? bio.substring(0, 800) + '...' : bio;
+
+        const hostname = window.location.hostname;
+        const fullHost = window.location.host; 
+        let mainDomain = fullHost;
+        if (hostname === 'localhost' || hostname.includes('.localhost')) {
+           const port = window.location.port ? ':' + window.location.port : '';
+           mainDomain = 'localhost' + port;
+        } else {
+           const parts = hostname.split('.');
+           mainDomain = parts.slice(-2).join('.');
+           if (window.location.port) mainDomain += ':' + window.location.port;
+        }
+        const redirectUrl = `${window.location.protocol}//${therapist.subdomain}.${mainDomain}/index.html`;
+
+        let ratingHtml = "";
+        if (therapist.reviews_count > 0) {
+          const avgRating = parseFloat(therapist.avg_rating || 0).toFixed(1);
+          const fullStars = Math.floor(avgRating);
+          const halfStar = (avgRating % 1) >= 0.5 ? 1 : 0;
+          const emptyStars = 5 - fullStars - halfStar;
+          const stars = "★".repeat(fullStars) + (halfStar ? "½" : "") + "☆".repeat(emptyStars);
+          ratingHtml = `
+            <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 1.4rem;">
+              <span style="color: #f59e0b; font-weight: bold; letter-spacing: 1px;">${stars}</span>
+              <span style="color: #475569; font-weight: 700;">${avgRating}</span>
+              <span style="color: #64748b; font-size: 1.2rem;">(${therapist.reviews_count} Yorum)</span>
+            </div>
+          `;
+        } else {
+          ratingHtml = `
+            <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 1.2rem; color: #94a3b8;">
+              <span>☆</span> Henüz yorum yapılmamış
+            </div>
+          `;
+        }
+
+        const branchBadge = isDiet
+          ? `<span style="background: #dcfce7; color: #15803d; padding: 4px 12px; border-radius: 12px; font-weight: 700; font-size: 1.15rem; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;">🥗 Beslenme & Diyet Uzmanı</span>`
+          : `<span style="background: #e0e7ff; color: #4338ca; padding: 4px 12px; border-radius: 12px; font-weight: 700; font-size: 1.15rem; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;">🧠 Uzman Klinik Psikolog</span>`;
+
+        const specialtiesInfo = therapist.specialties
+          ? `<div style="font-size: 1.2rem; color: ${isDiet ? '#166534' : '#4f46e5'}; margin-top: 8px; font-weight: 600; line-height: 1.3;">🌿 ${therapist.specialties}</div>`
+          : '';
+
+        box.innerHTML = `
+        <div class="card-inner">
+          <div class="card-front">
+            <div style="width: 100%;">
+              <img src="${therapist.image_path || './assets/images/doc-1.jpg'}" alt="${therapist.full_name}" onerror="this.src='./assets/images/doc-1.jpg'" style="width: 100%; height: 200px; object-fit: cover; border-radius: 10px; margin-bottom: 8px;">
+              <h3 style="margin-bottom: 2px; font-size: 1.85rem; font-weight: 700; color: #0f172a;">${therapist.full_name}</h3>
+              <span style="font-size: 1.3rem; color: #64748b; font-weight: 500;">${title}</span>
+              <div>${branchBadge}</div>
+              ${specialtiesInfo}
+              ${ratingHtml}
+            </div>
+            <div style="margin-top: auto; width: 100%; padding-top: 10px;">
+              <a href="${redirectUrl}" class="btn has-before" style="width: 100%; justify-content: center; font-size: 1.35rem; padding: 11px 14px; border-radius: 8px; font-weight: 700; ${isDiet ? 'background: #10b981; border-color: #10b981;' : ''}">
+                <ion-icon name="open-outline" style="font-size: 1.8rem; margin-right: 6px;"></ion-icon>
+                Kliniği Ziyaret Et & Randevu
+              </a>
+              <button type="button" class="btn-flip" style="background: none; border: none; font-size: 1.25rem; color: #64748b; margin-top: 8px; cursor: pointer; text-decoration: underline; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px;">
+                <ion-icon name="information-circle-outline" style="font-size: 1.6rem; color: var(--verdigris);"></ion-icon> Biyografi & Özgeçmiş Oku 🔄
+              </button>
+            </div>
+          </div>
+          <div class="card-back" style="border-color: ${isDiet ? '#10b981' : 'var(--verdigris)'};">
+            <div style="width: 100%; overflow-y: auto; margin-bottom: 10px; flex-grow: 1;">
+              <h3 style="position: sticky; top: 0; background: ${isDiet ? '#10b981' : 'var(--verdigris)'}; padding: 8px 12px; border-radius: 8px; color: white; font-size: 1.5rem;">${aboutLabel}</h3>
+              <p style="font-size: 1.35rem; line-height: 1.65; text-align: left; margin-top: 12px; color: #334155;">${shortBio || "Uzman biyografi bilgisi henüz eklenmemiş."}</p>
+            </div>
+            <div style="width: 100%;">
+              ${therapist.subdomain ? `<a href="${redirectUrl}" class="btn has-before" style="width: 100%; justify-content: center; font-size: 1.35rem; padding: 11px 14px; border-radius: 8px; font-weight: 700; ${isDiet ? 'background: #10b981; border-color: #10b981;' : ''}">${btnLabel}</a>` : ""}
+              <button type="button" class="btn-flip-back" style="background: none; border: none; font-size: 1.25rem; color: #64748b; margin-top: 8px; cursor: pointer; text-decoration: underline; width: 100%;">❮ Kartın Ön Yüzüne Dön</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+        box.querySelectorAll(".btn-flip, .btn-flip-back").forEach(b => {
+          b.onclick = (e) => {
+            e.stopPropagation();
+            box.classList.toggle("flipped");
+          };
+        });
+
+        container.appendChild(box);
+      }
+
+      container.style.opacity = "1";
+      container.style.visibility = "visible";
+      container.style.display = "flex";
+      container.classList.add('revealed');
+      if (container.parentElement) {
+        container.parentElement.classList.add('revealed');
+      }
+      if (typeof window.revealElementOnScroll === 'function') {
+        setTimeout(window.revealElementOnScroll, 100);
+      }
+    }
+
     async function loadTherapists() {
       const container = document.getElementById("therapist-container");
       if (!container) return;
 
       try {
-        console.log("Doktorlar yükleniyor...");
         const response = await fetch("/api/doctors?t=" + Date.now());
         if (!response.ok) throw new Error("API hatası: " + response.status);
 
         const data = await response.json();
-        console.log("Gelen doktor verisi:", data);
+        allSpecialistsData = data || [];
 
-        if (!data || data.length === 0) {
-          container.innerHTML = "<p style='text-align:center; width:100%; font-size:1.5rem;'>Henüz kayıtlı terapist bulunmamaktadır.</p>";
-          return;
+        // Check query param for default branch filter
+        const params = new URLSearchParams(window.location.search);
+        const branchParam = params.get('branch');
+        if (branchParam === 'dietitian') {
+          const dBtn = Array.from(document.querySelectorAll('.branch-tab')).find(b => b.textContent.includes('Diyetisyen'));
+          filterSpecialists('dietitian', dBtn);
+        } else if (branchParam === 'psychologist') {
+          const pBtn = Array.from(document.querySelectorAll('.branch-tab')).find(b => b.textContent.includes('Psikolog'));
+          filterSpecialists('psychologist', pBtn);
+        } else {
+          filterSpecialists(currentFilterType);
         }
-
-        container.innerHTML = ""; 
-
-        for (const therapist of data) {
-          // is_active değeri sadece açıkça false ise gösterme, null/undefined/true ise göster
-          if (therapist.is_active === false) continue;
-
-          const box = document.createElement("div");
-          box.className = "box";
-          box.style.opacity = "1";
-          box.style.visibility = "visible";
-          box.style.transform = "translateY(0)";
-
-          // AI Auto Translate
-          let title = therapist.title || "";
-          let bio = therapist.about_text || therapist.bio || "";
-          let aboutLabel = "Hakkında";
-          let btnLabel = "Daha Fazla Bilgi & Randevu";
-
-          try {
-            if (window.i18n && typeof window.i18n.t === 'function') {
-              title = await window.i18n.t(title) || title;
-              bio = await window.i18n.t(bio) || bio;
-              aboutLabel = await window.i18n.t("footer_about_title") || "Hakkında";
-            }
-          } catch (e) {
-            console.warn("Translation failed for:", therapist.full_name, e);
-          }
-
-          const shortBio = bio.length > 1000 ? bio.substring(0, 1000) + '...' : bio;
-
-          // Redirect URL'yi hazırla
-          const hostname = window.location.hostname;
-          const fullHost = window.location.host; 
-          let mainDomain = fullHost;
-          if (hostname === 'localhost' || hostname.includes('.localhost')) {
-             const port = window.location.port ? ':' + window.location.port : '';
-             mainDomain = 'localhost' + port;
-          } else {
-             const parts = hostname.split('.');
-             mainDomain = parts.slice(-2).join('.');
-             if (window.location.port) mainDomain += ':' + window.location.port;
-          }
-          const redirectUrl = `${window.location.protocol}//${therapist.subdomain}.${mainDomain}/index.html`;
-
-          let ratingHtml = "";
-          if (therapist.reviews_count > 0) {
-            const avgRating = parseFloat(therapist.avg_rating || 0).toFixed(1);
-            const fullStars = Math.floor(avgRating);
-            const halfStar = (avgRating % 1) >= 0.5 ? 1 : 0;
-            const emptyStars = 5 - fullStars - halfStar;
-            const stars = "★".repeat(fullStars) + (halfStar ? "½" : "") + "☆".repeat(emptyStars);
-            ratingHtml = `
-              <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 1.4rem;">
-                <span style="color: #f59e0b; font-weight: bold; letter-spacing: 1px;">${stars}</span>
-                <span style="color: #475569; font-weight: 700;">${avgRating}</span>
-                <span style="color: #64748b; font-size: 1.2rem;">(${therapist.reviews_count} Yorum)</span>
-              </div>
-            `;
-          } else {
-            ratingHtml = `
-              <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; font-size: 1.2rem; color: #94a3b8;">
-                <span>☆</span> Henüz yorum yapılmamış
-              </div>
-            `;
-          }
-
-          box.innerHTML = `
-          <div class="card-inner">
-            <div class="card-front" style="display: flex; flex-direction: column; justify-content: flex-start; padding-bottom: 20px;">
-              <div>
-                <img src="${therapist.image_path || './assets/images/doc-1.jpg'}" alt="${therapist.full_name}" onerror="this.src='./assets/images/doc-1.jpg'" style="width: 100%; height: 220px; object-fit: cover; border-radius: 10px; margin-bottom: 10px;">
-                <h3>${therapist.full_name}</h3>
-                <span>${title}</span>
-                ${ratingHtml}
-                <div class="share" onclick="event.stopPropagation();" style="margin: 15px 0;">
-                  ${therapist.facebook ? `<a href="${therapist.facebook}" class="fab fa-facebook-f" target="_blank"></a>` : ""}
-                  ${therapist.twitter ? `<a href="${therapist.twitter}" class="fab fa-twitter" target="_blank"></a>` : ""}
-                  ${therapist.instagram ? `<a href="${therapist.instagram}" class="fab fa-instagram" target="_blank"></a>` : ""}
-                  ${therapist.linkedin ? `<a href="${therapist.linkedin}" class="fab fa-linkedin" target="_blank"></a>` : ""}
-                </div>
-              </div>
-            </div>
-            <div class="card-back" style="display: flex; flex-direction: column; justify-content: space-between; padding: 25px 15px;">
-              <div style="overflow-y: auto; margin-bottom: 10px; flex-grow: 1;">
-                <h3 style="position: sticky; top: 0; background: var(--verdigris); padding-bottom: 5px;">${aboutLabel}</h3>
-                <p style="font-size: 1.3rem; line-height: 1.5; text-align: left;">${shortBio || "---"}</p>
-              </div>
-              ${therapist.subdomain ? `<button onclick="event.stopPropagation(); window.location.href='${redirectUrl}'" class="btn has-before" style="width: 100%; font-size: 1.2rem; padding: 10px;">${btnLabel}</button>` : ""}
-            </div>
-          </div>
-        `;
-
-          // Sadece kartı çevir (yönlendirme artık arkadaki butonda)
-          box.addEventListener("click", function() {
-             this.classList.toggle("flipped");
-          });
-
-          container.appendChild(box);
-        }
-
-        // Görünürlüğü zorla
-        container.style.opacity = "1";
-        container.style.visibility = "visible";
-        container.style.display = "flex";
-        
-        // Eğer container'da veya ebeveyninde data-reveal varsa, revealed sınıfını ekle
-        container.classList.add('revealed');
-        if(container.parentElement) {
-          container.parentElement.classList.add('revealed');
-        }
-
-        // Projenin scroll reveal fonksiyonunu manuel olarak bir kez tetikle
-        if (typeof window.revealElementOnScroll === 'function') {
-          setTimeout(window.revealElementOnScroll, 100);
-        }
-
       } catch (err) {
-        console.error("Terapistleri yüklerken hata oluştu:", err);
-        container.innerHTML = `<p style='text-align:center; width:100%; color:red;'>Veriler yüklenirken hata oluştu: ${err.message}</p>`;
+        console.error("Doktor verisi alınamadı:", err);
+        container.innerHTML = "<p style='text-align:center; width:100%; font-size:1.5rem; color:red;'>Veriler yüklenirken bir hata oluştu.</p>";
       }
     }
 

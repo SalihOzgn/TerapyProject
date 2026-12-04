@@ -576,7 +576,7 @@
           <ion-icon name="settings-outline"></ion-icon> Ana Site Ayarları
         </li>
         <li onclick="showSection('site-content-section', this)">
-          <ion-icon name="document-text-outline"></ion-icon> Hakkımızda Sayfası
+          <ion-icon name="globe-outline"></ion-icon> Platform Tanıtımı (Misyon & Süreç)
         </li>
         <li onclick="showSection('services-section', this)">
           <ion-icon name="medical-outline"></ion-icon> Ana Site Hizmetler
@@ -823,27 +823,30 @@
         </button>
       </section>
 
-      <!-- 3. Hakkımızda -->
+      <!-- 3. Ana Platform Tanıtımı (Misyon & Nasıl Çalışır) -->
       <section id="site-content-section" class="section-card" style="background: #ffffff; border-radius: 12px; padding: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 30px;">
         <div style="margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px;">
           <h3 style="margin: 0; color: #1e293b; font-size: 2.2rem; display: flex; align-items: center; gap: 10px;">
-            <ion-icon name="information-circle-outline" style="color: #10b981;"></ion-icon> Hakkımızda Yönetimi
+            <ion-icon name="globe-outline" style="color: #10b981;"></ion-icon> Ana Platform Tanıtımı (Ne & Ne Amaçla Çalışıyoruz?)
           </h3>
+          <p style="color: #64748b; font-size: 1.4rem; margin-top: 6px;">
+            Bu bölümdeki bilgiler ana domainin (`fastterapi.com`) ana sayfasında yer alan platform misyonu, "Nasıl Çalışır?" 3 adımlı süreç ve temel avantajlar alanını yönetir.
+          </p>
         </div>
 
         <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 20px;">
           <div class="form-group" style="margin-bottom: 20px;">
-            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Ana Başlık</label>
-            <input type="text" id="mainAboutTitle" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Hakkımızda sayfası başlığı" />
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Bölüm Başlığı</label>
+            <input type="text" id="mainAboutTitle" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem;" placeholder="Örn: Fast Terapi Platformu Ne ve Ne Amaçla Çalışır?" />
           </div>
           
           <div class="form-group" style="margin-bottom: 20px;">
-            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Metin (Açıklama)</label>
-            <textarea id="mainAboutText" rows="5" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem; resize: vertical;" placeholder="Kliniğiniz hakkında detaylı bilgi girin..."></textarea>
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Platform Misyonu & Tanıtım Metni (Ne Amaçla Çalışıyoruz?)</label>
+            <textarea id="mainAboutText" rows="5" style="width: 100%; padding: 12px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.5rem; resize: vertical;" placeholder="Platformun amacını, psikolog ve diyetisyenlere sunduğu dijital klinik imkanlarını ve danışanlara sağladığı faydaları detaylandırın..."></textarea>
           </div>
           
           <div class="form-group" style="margin-bottom: 20px;">
-            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Görsel</label>
+            <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 8px;">Platform Tanıtım Görseli / Afişi</label>
             <input type="file" id="mainAboutImage" accept="image/*" style="width: 100%; padding: 9px 15px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1.4rem; background: #fff;" />
             <img id="main_about_image_preview" style="max-width: 150px; margin-top: 15px; display: none; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" src="" />
           </div>
@@ -851,43 +854,43 @@
 
         <!-- Özellikler (Grid) -->
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-          <!-- 3'lü Kart Özellikleri -->
+          <!-- 3 Adımda Nasıl Çalışır? -->
           <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0;">
             <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 15px; font-size: 1.6rem;">
-              <ion-icon name="grid-outline" style="vertical-align: middle; color: #8b5cf6;"></ion-icon> Kart Özellikleri (3 Adet)
+              <ion-icon name="git-merge-outline" style="vertical-align: middle; color: #8b5cf6;"></ion-icon> 3 Adımda Nasıl Çalışır?
             </label>
             
             <div style="margin-bottom: 15px;">
-              <input type="text" id="mainFeatureTitle1" placeholder="Başlık 1" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
-              <input type="text" id="mainFeatureDesc1" placeholder="Açıklama 1" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureTitle1" placeholder="1. Adım Başlık (Örn: 1. Uzmanını Keşfet)" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureDesc1" placeholder="1. Adım Açıklama" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
             </div>
             <div style="margin-bottom: 15px;">
-              <input type="text" id="mainFeatureTitle2" placeholder="Başlık 2" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
-              <input type="text" id="mainFeatureDesc2" placeholder="Açıklama 2" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureTitle2" placeholder="2. Adım Başlık (Örn: 2. Kliniğinden Randevu Al)" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureDesc2" placeholder="2. Adım Açıklama" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
             </div>
             <div>
-              <input type="text" id="mainFeatureTitle3" placeholder="Başlık 3" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
-              <input type="text" id="mainFeatureDesc3" placeholder="Açıklama 3" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureTitle3" placeholder="3. Adım Başlık (Örn: 3. Güvenli Seansa Başla)" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-weight: 600; font-size: 1.4rem;" />
+              <input type="text" id="mainFeatureDesc3" placeholder="3. Adım Açıklama" style="width: 100%; border: 1px solid #cbd5e1; padding: 10px 15px; border-radius: 8px; font-size: 1.4rem;" />
             </div>
           </div>
 
-          <!-- Maddeler -->
+          <!-- Platformun Temel Avantajları (Maddeler) -->
           <div style="background: #f8fafc; padding: 25px; border-radius: 10px; border: 1px solid #e2e8f0;">
             <label style="color: #475569; font-weight: 600; display: block; margin-bottom: 15px; font-size: 1.6rem;">
-              <ion-icon name="list-outline" style="vertical-align: middle; color: #f59e0b;"></ion-icon> Liste Maddeleri
+              <ion-icon name="shield-checkmark-outline" style="vertical-align: middle; color: #10b981;"></ion-icon> Temel Platform Avantajları (4 Madde)
             </label>
             
             <div style="display: flex; flex-direction: column; gap: 10px;">
-              <input type="text" id="mainFeature1" placeholder="Madde 1 (Örn: Sertifikalı ve Lisanslı)" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
-              <input type="text" id="mainFeature2" placeholder="Madde 2" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
-              <input type="text" id="mainFeature3" placeholder="Madde 3" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
-              <input type="text" id="mainFeature4" placeholder="Madde 4" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeature1" placeholder="Madde 1 (Örn: Lisanslı & Doğrulanmış Uzman Kadrosu)" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeature2" placeholder="Madde 2 (Örn: Her Uzmana Özel Alt Domain Kliniği)" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeature3" placeholder="Madde 3 (Örn: Uçtan Uca Şifreli Görüntülü Seanslar)" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
+              <input type="text" id="mainFeature4" placeholder="Madde 4 (Örn: Diyetisyenler İçin Özel VKİ & Planlayıcı)" style="width: 100%; border: 1px solid #cbd5e1; padding: 12px 15px; border-radius: 8px; font-size: 1.4rem;" />
             </div>
           </div>
         </div>
 
         <button class="btn-save" onclick="saveMainAbout()" style="width: 100%; margin-top: 20px; padding: 15px; font-size: 1.6rem; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #10b981;">
-          <ion-icon name="checkmark-circle-outline" style="font-size: 2rem;"></ion-icon> İçeriği Kaydet
+          <ion-icon name="checkmark-circle-outline" style="font-size: 2rem;"></ion-icon> Platform Tanıtım İçeriğini Kaydet
         </button>
       </section>
 
@@ -1333,11 +1336,23 @@
             return;
           }
 
-          list.innerHTML = data.map(req => `
+          list.innerHTML = data.map(req => {
+            const isDiet = req.specialist_type === 'dietitian';
+            const branchBadge = isDiet
+              ? `<span style="display: inline-flex; align-items: center; gap: 4px; background: #dcfce7; color: #15803d; font-weight: 600; font-size: 1.1rem; padding: 3px 8px; border-radius: 12px; margin-top: 5px;">🥗 Diyetisyen</span>`
+              : `<span style="display: inline-flex; align-items: center; gap: 4px; background: #e0e7ff; color: #4338ca; font-weight: 600; font-size: 1.1rem; padding: 3px 8px; border-radius: 12px; margin-top: 5px;">🧠 Psikolog</span>`;
+            
+            const specialtiesInfo = req.specialties 
+              ? `<div style="font-size: 1.1rem; color: #166534; margin-top: 3px; max-width: 200px;"><strong>Odak:</strong> ${req.specialties}</div>` 
+              : '';
+
+            return `
             <tr>
               <td>
                 <div style="font-weight: 600; color: var(--dark);">${req.doctor_name}</div>
                 <div style="font-size: 1.3rem; color: #64748b;">${req.doctor_title || ''}</div>
+                ${branchBadge}
+                ${specialtiesInfo}
               </td>
               <td>
                 <div>${req.email}</div>
@@ -1357,7 +1372,8 @@
                 </div>
               </td>
             </tr>
-          `).join('');
+          `;
+          }).join('');
         } catch (err) {
           console.error("loadRequests Hatası:", err);
         }
@@ -1366,7 +1382,7 @@
       window.approveRequest = async function(id) {
         const result = await Swal.fire({
           title: 'Emin misiniz?',
-          text: "Bu başvuru onaylanacak ve doktor sitesi otomatik olarak kurulacaktır.",
+          text: "Bu başvuru onaylanacak ve klinik sitesi otomatik olarak kurulacaktır.",
           icon: 'question',
           showCancelButton: true,
           confirmButtonText: 'Evet, Onayla',
@@ -1381,7 +1397,7 @@
               headers: { Authorization: `Bearer ${token}` }
             });
             if (res.ok) {
-              Swal.fire('Başarılı!', 'Doktor sitesi kuruldu.', 'success');
+              Swal.fire('Başarılı!', 'Klinik sitesi kuruldu.', 'success');
               loadRequests();
             } else {
               const data = await res.json();
@@ -1452,9 +1468,17 @@
             .filter((c) => c.id !== 1)
             .map((c) => {
               const safeName = (c.name || "").replace(/'/g, "\\'");
+              const isDiet = c.specialist_type === 'dietitian';
+              const typeBadge = isDiet
+                ? '<span style="background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 10px; font-size: 1.1rem; font-weight: 600; margin-left: 8px;">🥗 Diyetisyen</span>'
+                : '<span style="background: #e0e7ff; color: #4338ca; padding: 2px 8px; border-radius: 10px; font-size: 1.1rem; font-weight: 600; margin-left: 8px;">🧠 Psikolog</span>';
+
               return `
             <div class="modern-card">
-              <div class="card-header"><div class="card-icon"><ion-icon name="globe-outline"></ion-icon></div><h4 class="card-title">${c.name || "İsimsiz Klinik"}</h4></div>
+              <div class="card-header">
+                <div class="card-icon"><ion-icon name="${isDiet ? 'nutrition-outline' : 'globe-outline'}"></ion-icon></div>
+                <h4 class="card-title">${c.name || "İsimsiz Klinik"} ${typeBadge}</h4>
+              </div>
               <div class="card-body">
                 <div class="info-row"><span class="info-label">Web Sitesi:</span><a href="${window.location.protocol}//${c.subdomain}.${mainDomain}/index.html" class="domain-link" target="_blank">${c.subdomain}.${mainDomain}</a></div>
               </div>

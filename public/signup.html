@@ -125,21 +125,12 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="email_main">Ana E-posta</span> :
+                    <span data-i18n="email_main">E-posta</span> :
                     <a
-                      href="mailto:contact@therapy.com"
-                      class="contact-link"
-                      title="Ana e-posta adresi"
-                      >contact@&shy;therapy.com</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="email_inquiry">Sorularınız İçin</span> :
-                    <a
-                      href="mailto:Info@therapy.com"
-                      class="contact-link"
-                      title="Bilgi e-posta adresi"
-                      >Info@therapy.com</a
+                      href="mailto:contact@fastterapi.com"
+                      class="contact-link dynamic-email"
+                      title="E-posta adresi"
+                      >contact@fastterapi.com</a
                     >
                   </p>
                 </div>
@@ -150,21 +141,12 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="phone_office">Ofis Telefonu</span> :
+                    <span data-i18n="phone_office">Telefon</span> :
                     <a
                       href="tel:0029129102320"
-                      class="contact-link"
-                      title="Ofis telefonu"
+                      class="contact-link dynamic-phone"
+                      title="Telefon"
                       >0029129102320</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="phone_mobile">Cep Telefonu</span> :
-                    <a
-                      href="tel:000232439493"
-                      class="contact-link"
-                      title="Cep telefonu"
-                      >000 2324 39493</a
                     >
                   </p>
                 </div>
@@ -181,7 +163,7 @@
             </p>
             <address class="address">
               <ion-icon name="map-outline"></ion-icon>
-              <span class="text" data-i18n="address_label">
+              <span class="text dynamic-address">
                 Turgut Özal Caddesi <br />
                 Adana, Çukurova 12345
               </span>
@@ -296,71 +278,142 @@
   -->
     <script src="./assets/js/script.js"></script>
     <script>
-      const form = document.getElementById("signupForm");
-
-      form.addEventListener("submit", async function (e) {
-        e.preventDefault();
-
-        const name = document.getElementById("name").value;
-        const surname = document.getElementById("surname").value;
-        const phone = document.getElementById("phone").value;
-        const email = document.getElementById("email").value;
-        const password = document.getElementById("password").value;
-        const confirm = document.getElementById("confirm-password").value;
-
-        if (password !== confirm) {
-          Swal.fire({
-            icon: 'warning',
-            title: 'Hata',
-            text: 'Şifreler uyuşmuyor! ❌',
-            confirmButtonColor: 'var(--verdigris)'
-          });
-          return;
+      (async function checkSignupDomain() {
+        const hostname = window.location.hostname;
+        let isSubdomain = false;
+        if (hostname.includes('.localhost') && hostname !== 'localhost') {
+          isSubdomain = true;
+        } else if (hostname.split('.').length >= 3 && hostname.split('.')[0] !== 'www') {
+          isSubdomain = true;
         }
 
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('test_subdomain')) {
+          isSubdomain = true;
+        }
+
+        let clinic = null;
         try {
-          const res = await fetch("/api/signup", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              name,
-              surname,
-              phone,
-              email,
-              password,
-            }),
-          });
+          const res = await fetch("/api/site-content" + (window.location.search || ""));
+          clinic = await res.json();
+          if (clinic && clinic.clinic_id && clinic.clinic_id !== 1) {
+            isSubdomain = true;
+          }
+        } catch (e) {
+          console.error("Site content fetch error:", e);
+        }
 
-          const data = await res.json();
+        const formWrapper = document.querySelector(".signup-form-wrapper");
+        if (!isSubdomain) {
+          // Ana domaindeyiz: Danışanlara bilgilendirme göster ve uzman seçimine yönlendir
+          if (formWrapper) {
+            formWrapper.innerHTML = `
+              <div style="text-align: center; padding: 10px;">
+                <div style="width: 72px; height: 72px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; font-size: 3.6rem; margin-bottom: 20px;">
+                  <ion-icon name="people-outline"></ion-icon>
+                </div>
+                <h2 style="font-size: 2.4rem; color: #0f172a; margin-bottom: 15px; font-weight: 700;">Danışan Kaydı Hakkında</h2>
+                <p style="font-size: 1.5rem; color: #475569; line-height: 1.7; margin-bottom: 25px;">
+                  Online Fast Terapi platformunda danışan hesapları, randevu alacağınız <strong>uzmanın (psikolog veya diyetisyen) kendi kişisel web sitesi</strong> üzerinden açılmaktadır.
+                </p>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 25px; text-align: left; border-left: 4px solid #0284c7;">
+                  <h4 style="font-size: 1.45rem; color: #1e293b; margin-bottom: 8px; font-weight: 700;">Nasıl Kayıt Olunur?</h4>
+                  <ol style="font-size: 1.35rem; color: #64748b; line-height: 1.6; padding-left: 20px;">
+                    <li>Uzmanlarımız sayfasına giderek size uygun psikolog veya diyetisyeni seçin.</li>
+                    <li>Uzmanın kişisel kliniğini ziyaret edin.</li>
+                    <li>O uzmanın web sitesinden randevu alırken veya kayıt ekranından hesabınızı hemen oluşturun.</li>
+                  </ol>
+                </div>
+                <a href="doctors.html" class="btn btn-primary" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; font-size: 1.5rem; margin-bottom: 20px; border-radius: 8px;">
+                  <ion-icon name="search-outline"></ion-icon> Uzmanları İncele & Kliniğe Git
+                </a>
+                <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2e8f0;">
+                  <p style="font-size: 1.35rem; color: #64748b; margin-bottom: 12px;">Hizmet veren bir uzman mısınız?</p>
+                  <a href="doctor-signup.html" class="btn" style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; font-size: 1.4rem; border-radius: 8px;">
+                    <ion-icon name="medkit-outline"></ion-icon> Uzman (Doktor / Diyetisyen) Başvurusu Yap
+                  </a>
+                </div>
+              </div>
+            `;
+          }
+        } else {
+          // Alt domaindeyiz: Başlığı uzmanın kliniğine göre özelleştir
+          if (clinic) {
+            const docName = clinic.doctor_name || clinic.clinic_name || "Uzman Kliniği";
+            const titleEl = document.querySelector(".signup-form-wrapper h2");
+            const descEl = document.querySelector(".signup-form-wrapper p");
+            if (titleEl) titleEl.textContent = `${docName} - Danışan Kaydı`;
+            if (descEl) descEl.textContent = "Danışan hesabınızı oluşturarak randevularınızı ve seanslarınızı kolayca yönetin.";
+          }
+        }
+      })();
 
-          if (data.success) {
-            await Swal.fire({
-              icon: 'success',
-              title: 'Başarılı',
-              text: 'Kayıt başarılı! Giriş sayfasına yönlendiriliyorsunuz.',
+      const form = document.getElementById("signupForm");
+      if (form) {
+        form.addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const name = document.getElementById("name").value;
+          const surname = document.getElementById("surname").value;
+          const phone = document.getElementById("phone").value;
+          const email = document.getElementById("email").value;
+          const password = document.getElementById("password").value;
+          const confirm = document.getElementById("confirm-password").value;
+
+          if (password !== confirm) {
+            Swal.fire({
+              icon: 'warning',
+              title: 'Hata',
+              text: 'Şifreler uyuşmuyor! ❌',
               confirmButtonColor: 'var(--verdigris)'
             });
-            window.location.href = "login.html";
-          } else {
+            return;
+          }
+
+          try {
+            const res = await fetch("/api/signup" + (window.location.search || ""), {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                name,
+                surname,
+                phone,
+                email,
+                password,
+              }),
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+              await Swal.fire({
+                icon: 'success',
+                title: 'Başarılı',
+                text: 'Kayıt başarılı! Giriş sayfasına yönlendiriliyorsunuz.',
+                confirmButtonColor: 'var(--verdigris)'
+              });
+              window.location.href = "login.html" + (window.location.search || "");
+            } else {
+              Swal.fire({
+                icon: 'error',
+                title: 'Hata',
+                text: data.error || 'Kayıt başarısız ❌',
+                confirmButtonColor: 'var(--verdigris)'
+              });
+            }
+          } catch (err) {
+            console.error(err);
             Swal.fire({
               icon: 'error',
               title: 'Hata',
-              text: data.error || 'Kayıt başarısız ❌',
+              text: 'Sunucuya bağlanılamadı 🚨',
               confirmButtonColor: 'var(--verdigris)'
             });
           }
-        } catch (err) {
-          console.error(err);
-          Swal.fire({
-            icon: 'error',
-            title: 'Hata',
-            text: 'Sunucuya bağlanılamadı 🚨',
-            confirmButtonColor: 'var(--verdigris)'
-          });
-        }
-      });
+        });
+      }
     </script>
 
     <!-- 

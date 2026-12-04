@@ -69,7 +69,12 @@ document.addEventListener("DOMContentLoaded", async function () {
   function initUI(data) {
     patientNameDisplay.textContent = data.patient_name || "Danışan";
     doctorNameDisplay.textContent = data.doctor_name || "Uzman Psikolog";
-    serviceNameDisplay.textContent = data.service_name || "Online Görüşme";
+    
+    if (data.is_preliminary) {
+      serviceNameDisplay.innerHTML = `${data.service_name || "Ön Görüşme"} <span style="background: #10b981; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; margin-left: 6px;">Ön Görüşme (Maks. 20 Dk)</span>`;
+    } else {
+      serviceNameDisplay.textContent = data.service_name || "Online Görüşme";
+    }
 
     if (data.is_doctor) {
       doctorNotes.value = data.meeting_notes || "";
@@ -158,11 +163,30 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   function startTimer() {
     if (timerInterval) clearInterval(timerInterval);
+    const isPrelim = Boolean(meetingData && meetingData.is_preliminary);
+    const maxSeconds = 20 * 60; // 20 dakika
+
     timerInterval = setInterval(() => {
       secondsElapsed++;
       const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
       const secs = String(secondsElapsed % 60).padStart(2, '0');
       timerDisplay.textContent = `${mins}:${secs}`;
+
+      if (isPrelim) {
+        if (secondsElapsed === 18 * 60) {
+          Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'warning',
+            title: 'Ön görüşme süresinin bitmesine 2 dakika kaldı.',
+            showConfirmButton: false,
+            timer: 4000
+          });
+        } else if (secondsElapsed >= maxSeconds) {
+          timerDisplay.style.color = '#ef4444';
+          timerDisplay.style.fontWeight = 'bold';
+        }
+      }
     }, 1000);
   }
 

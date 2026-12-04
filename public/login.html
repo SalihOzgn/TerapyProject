@@ -141,15 +141,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="email_main">Ana E-posta</span> :
-                    <a href="mailto:contact@therapy.com" class="contact-link"
-                      >contact@&shy;therapy.com</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="email_inquiry">Sorularınız İçin</span> :
-                    <a href="mailto:Info@therapy.com" class="contact-link"
-                      >Info@therapy.com</a
+                    <span data-i18n="email_main">E-posta</span> :
+                    <a href="mailto:contact@fastterapi.com" class="contact-link dynamic-email"
+                      >contact@fastterapi.com</a
                     >
                   </p>
                 </div>
@@ -160,15 +154,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="phone_office">Ofis Telefonu</span> :
-                    <a href="tel:0029129102320" class="contact-link"
+                    <span data-i18n="phone_office">Telefon</span> :
+                    <a href="tel:0029129102320" class="contact-link dynamic-phone"
                       >0029129102320</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="phone_mobile">Cep Telefonu</span> :
-                    <a href="tel:000232439493" class="contact-link"
-                      >000 2324 39493</a
                     >
                   </p>
                 </div>
@@ -185,7 +173,7 @@
             </p>
             <address class="address">
               <ion-icon name="map-outline"></ion-icon>
-              <span class="text" data-i18n="address_label">
+              <span class="text dynamic-address">
                 Turgut Özal Caddesi <br />
                 Adana, Çukurova 12345
               </span>
@@ -362,13 +350,18 @@
           // Yönlendirme Mantığı
           if (data.redirectUrl) {
             // Eğer farklı bir subdomain'e gitmesi gerekiyorsa (ana siteden login olduysa)
-            window.location.href = data.redirectUrl + "?token=" + data.token;
+            const sep = data.redirectUrl.includes('?') ? '&' : '?';
+            window.location.href = data.redirectUrl + sep +
+              "token=" + encodeURIComponent(data.token) +
+              "&role=" + encodeURIComponent(data.role || '') +
+              "&name=" + encodeURIComponent(data.name || '') +
+              "&userId=" + encodeURIComponent(data.userId || '');
           } else if (data.role === "superadmin") {
             window.location.href = "super-admin.html";
           } else if (data.role === "admin") {
             window.location.href = "admin.html";
           } else {
-            window.location.href = "index.html";
+            window.location.href = "profile.html";
           }
         } catch (err) {
           console.error(err);

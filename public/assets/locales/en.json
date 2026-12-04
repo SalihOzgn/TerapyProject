@@ -5,8 +5,10 @@
   "nav_home": "Home",
   "nav_about": "About Us",
   "nav_services": "Services",
-  "nav_doctors": "Doctors",
-  "doctors_title": "Discover Our Therapists",
+  "nav_doctors": "Our Specialists",
+  "doctors_title": "Discover Our Specialists",
+  "doctors_hero_title": "Meet Our Specialists.",
+  "doctors_subtitle": "Specialist Directory",
   "nav_contact": "Contact",
   "nav_appointment": "Get Appointment",
   "nav_login": "Login",
@@ -172,5 +174,9 @@
   "blog_badge_article": "Article",
   "blog_read_more": "Read More",
   "blog_watch": "Watch",
-  "blog_read": "Read"
+  "blog_read": "Read",
+  "Online Beslenme Danismanligi": "Online Nutrition Consultancy",
+  "1. Adım": "Step 1",
+  "2. Adım": "Step 2",
+  "Kişiye özel haftalık diyet planı": "Personalized weekly diet plan"
 }

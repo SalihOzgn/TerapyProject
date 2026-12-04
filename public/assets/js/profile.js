@@ -130,7 +130,10 @@ document.addEventListener("DOMContentLoaded", async function () {
 
           html += `
             <tr>
-              <td>${app.service_name || '-'}</td>
+              <td>
+                ${app.service_name || '-'}
+                ${app.is_preliminary ? '<span style="background: #e0f2fe; color: #0284c7; padding: 2px 6px; border-radius: 4px; font-size: 1.1rem; font-weight: 600; margin-left: 4px; display: inline-block;">Ön Görüşme (20 Dk)</span>' : ''}
+              </td>
               <td>${app.doctor_name || '-'}</td>
               <td>${date}</td>
               <td><span class="status-badge ${statusClass}">${app.status}</span></td>
@@ -208,9 +211,252 @@ document.addEventListener("DOMContentLoaded", async function () {
     });
   }
 
+  // Diyetisyen Beslenme & Diyet Listesini Getir
+  let allDietPlans = [];
+
+  async function fetchDietPlan() {
+    const dietSection = document.getElementById("patientDietPlanSection");
+    if (!dietSection) return;
+
+    try {
+      const response = await fetch("/api/user/diet-plan", {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+
+      if (!response.ok) return;
+
+      const data = await response.json();
+      allDietPlans = data.allPlans || [];
+      const activePlan = data.activePlan;
+
+      if (!activePlan) {
+        // Eğer kullanıcı bir diyetisyen kliniğine kayıtlıysa bilgi kartı göster
+        if (data.specialist_type === 'dietitian') {
+          dietSection.style.display = "block";
+          dietSection.innerHTML = `
+            <div style="text-align: center; padding: 25px 20px; background: #f0fdf4; border-radius: 12px; border: 1px dashed #86efac;">
+              <span style="font-size: 3.2rem; display: block; margin-bottom: 10px;">🥗</span>
+              <h3 style="color: #065f46; font-size: 1.8rem; margin-bottom: 8px;">Kişiye Özel Beslenme Programınız Hazırlanıyor</h3>
+              <p style="color: #475569; font-size: 1.35rem; max-width: 550px; margin: 0 auto;">
+                Diyetisyeniniz görüşmeniz sonrasında sağlık verilerinize ve hedeflerinize uygun beslenme listenizi hazırladığında burada görüntülenecektir.
+              </p>
+            </div>
+          `;
+        }
+        return;
+      }
+
+      renderDietPlan(activePlan);
+      dietSection.style.display = "block";
+
+    } catch (err) {
+      console.error("Fetch diet plan error:", err);
+    }
+  }
+
+  function renderDietPlan(plan) {
+    const dietSection = document.getElementById("patientDietPlanSection");
+    if (!dietSection || !plan) return;
+
+    let p = {};
+    try {
+      if (plan.diet_notes && plan.diet_notes.startsWith("{")) {
+        p = JSON.parse(plan.diet_notes);
+      } else {
+        p = { title: plan.title || "Kişiye Özel Beslenme Programı", notes: plan.diet_notes };
+      }
+    } catch (e) {
+      p = { title: plan.title || "Kişiye Özel Beslenme Programı", notes: plan.diet_notes };
+    }
+
+    const title = p.title || plan.title || "Haftalık Dengeli Beslenme Programı";
+    const water = p.water || plan.water_target || "2.5 - 3.0 Litre";
+    const targetCal = plan.target_calories ? Number(plan.target_calories).toLocaleString('tr-TR') + ' kcal' : '-';
+    const dateStr = plan.measurement_date ? new Date(plan.measurement_date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Aktif Program';
+    
+    // WhatsApp iletişim linki
+    const docPhone = plan.doctor_phone || plan.clinic_phone || '';
+    let waUrl = '';
+    if (docPhone) {
+      let cleanPhone = docPhone.replace(/\D/g, '');
+      if (!cleanPhone.startsWith('90') && cleanPhone.startsWith('0')) cleanPhone = '9' + cleanPhone;
+      else if (!cleanPhone.startsWith('90') && !cleanPhone.startsWith('+')) cleanPhone = '90' + cleanPhone;
+      const waMsg = encodeURIComponent(`Merhaba ${plan.doctor_name || 'Diyetisyenim'}, profilimdeki beslenme programımla ilgili bir soru sormak istiyorum.`);
+      waUrl = `https://wa.me/${cleanPhone}?text=${waMsg}`;
+    }
+
+    // Geçmiş planlar seçicisi (varsa)
+    let historySelectHtml = '';
+    if (allDietPlans.length > 1) {
+      historySelectHtml = `
+        <div style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #f8fafc; padding: 10px 14px; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <label style="font-size: 1.3rem; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px;">
+            <ion-icon name="time-outline" style="color: #10b981; font-size: 1.6rem;"></ion-icon> Plan Arşivi:
+          </label>
+          <select id="dietPlanHistorySelect" style="padding: 6px 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 1.3rem; background: white; cursor: pointer;">
+            ${allDietPlans.map(item => {
+              const itemDate = item.measurement_date ? new Date(item.measurement_date).toLocaleDateString('tr-TR') : 'Kayıt';
+              const isSelected = item.id === plan.id ? 'selected' : '';
+              return `<option value="${item.id}" ${isSelected}>${itemDate} - ${item.title || 'Beslenme Programı'}</option>`;
+            }).join('')}
+          </select>
+        </div>
+      `;
+    }
+
+    const meals = [
+      { name: "Kahvaltı", time: "08:00 - 09:30", icon: "🍳", content: p.breakfast, color: "#fef3c7", border: "#fde68a" },
+      { name: "1. Ara Öğün (Kuşluk)", time: "11:00", icon: "☕", content: p.snack1, color: "#ecfdf5", border: "#a7f3d0" },
+      { name: "Öğle Yemeği", time: "12:30 - 14:00", icon: "🥗", content: p.lunch, color: "#eff6ff", border: "#bfdbfe" },
+      { name: "2. Ara Öğün (İkindi)", time: "16:30", icon: "🍏", content: p.snack2, color: "#fdf2f8", border: "#fbcfe8" },
+      { name: "Akşam Yemeği", time: "19:00 - 20:00", icon: "🍲", content: p.dinner, color: "#fefce8", border: "#fef08a" },
+      { name: "Gece Ara Öğünü", time: "21:30", icon: "🌙", content: p.night, color: "#f5f3ff", border: "#ddd6fe" }
+    ].filter(m => m.content && m.content.trim() !== "");
+
+    dietSection.innerHTML = `
+      <div class="diet-plan-header">
+        <div class="diet-plan-title-wrap">
+          <h2>
+            <span style="font-size: 2.6rem;">🥗</span> Kişiye Özel Beslenme & Diyet Listem
+          </h2>
+          <div class="diet-plan-subtitle">
+            Diyetisyeniniz <strong>${plan.doctor_name || plan.clinic_name}</strong> tarafından size özel hazırlanmış aktif beslenme programınız.
+          </div>
+        </div>
+        <div class="diet-header-actions">
+          <button type="button" onclick="window.print()" class="btn-diet-action btn-diet-print" title="Yazdır veya PDF Kaydet">
+            <ion-icon name="print-outline"></ion-icon> Yazdır / PDF İndir
+          </button>
+          ${waUrl ? `
+            <a href="${waUrl}" target="_blank" class="btn-diet-action btn-diet-wa" title="WhatsApp üzerinden diyetisyeninize danışın">
+              <ion-icon name="logo-whatsapp"></ion-icon> Diyetisyene Danış
+            </a>
+          ` : ''}
+        </div>
+      </div>
+
+      ${historySelectHtml}
+
+      <!-- Hedefler ve Ölçümler Şeridi -->
+      <div class="diet-meta-grid">
+        <div class="diet-meta-item">
+          <div class="diet-meta-icon" style="background: #ecfdf5; color: #059669;">🔥</div>
+          <div>
+            <div class="diet-meta-label">Günlük Kalori Hedefi</div>
+            <div class="diet-meta-val" style="color: #059669;">${targetCal}</div>
+          </div>
+        </div>
+
+        <div class="diet-meta-item">
+          <div class="diet-meta-icon" style="background: #eff6ff; color: #2563eb;">💧</div>
+          <div>
+            <div class="diet-meta-label">Günlük Su Hedefi</div>
+            <div class="diet-meta-val" style="color: #2563eb;">${water}</div>
+          </div>
+        </div>
+
+        <div class="diet-meta-item">
+          <div class="diet-meta-icon" style="background: #fefce8; color: #ca8a04;">⚖️</div>
+          <div>
+            <div class="diet-meta-label">Kilo / Boy Ölçümü</div>
+            <div class="diet-meta-val">${plan.weight ? plan.weight + ' kg' : '-'} ${plan.height ? ' / ' + plan.height + ' cm' : ''}</div>
+          </div>
+        </div>
+
+        <div class="diet-meta-item">
+          <div class="diet-meta-icon" style="background: #fdf2f8; color: #db2777;">📊</div>
+          <div>
+            <div class="diet-meta-label">VKİ (Vücut Kitle İndeksi)</div>
+            <div class="diet-meta-val" style="color: #065f46;">${plan.bmi || '-'} <small style="font-size: 1.2rem; font-weight: 500; color: #64748b;">kg/m²</small></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Program Başlığı -->
+      <div style="background: linear-gradient(90deg, #ecfdf5, #f0fdf4); border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 18px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="font-size: 1.5rem; font-weight: 700; color: #065f46; display: flex; align-items: center; gap: 8px;">
+          <ion-icon name="nutrition-outline" style="font-size: 2rem; color: #10b981;"></ion-icon>
+          ${title}
+        </div>
+        <div style="font-size: 1.25rem; color: #047857; font-weight: 600;">
+          <ion-icon name="calendar-outline"></ion-icon> Düzenleme Tarihi: ${dateStr}
+        </div>
+      </div>
+
+      <!-- Öğünler Kart Tablosu -->
+      <div class="diet-meals-grid">
+        ${meals.map(m => `
+          <div class="diet-meal-card" style="border-top: 3px solid ${m.border};">
+            <div>
+              <div class="diet-meal-top">
+                <div class="diet-meal-name">
+                  <span style="font-size: 1.8rem;">${m.icon}</span> ${m.name}
+                </div>
+                <div class="diet-meal-time">${m.time}</div>
+              </div>
+              <div class="diet-meal-content">${m.content}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <!-- Özel Notlar ve Kurallar -->
+      ${p.notes ? `
+        <div class="diet-notes-box">
+          <div class="diet-notes-title">
+            <ion-icon name="information-circle-outline" style="font-size: 2rem;"></ion-icon>
+            Diyetisyeninizin Notları & Tavsiyeleri
+          </div>
+          <div class="diet-notes-content">${p.notes}</div>
+        </div>
+      ` : ''}
+
+      <!-- Diyetisyen İletişim & Güven Şeridi -->
+      <div class="diet-doctor-banner">
+        <div style="display: flex; align-items: center; gap: 14px;">
+          ${plan.doctor_image ? `
+            <img src="${plan.doctor_image}" alt="${plan.doctor_name}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid #10b981;" />
+          ` : `
+            <div style="width: 50px; height: 50px; border-radius: 50%; background: #10b981; color: white; display: flex; align-items: center; justify-content: center; font-size: 2.2rem;">
+              🥗
+            </div>
+          `}
+          <div>
+            <div style="font-weight: 700; color: #065f46; font-size: 1.45rem;">
+              ${plan.doctor_title || 'Uzman Diyetisyen'} ${plan.doctor_name || ''}
+            </div>
+            <div style="font-size: 1.25rem; color: #047857;">
+              ${plan.clinic_name} | Sağlıklı Yaşam ve Beslenme Danışmanlığı
+            </div>
+          </div>
+        </div>
+
+        ${waUrl ? `
+          <a href="${waUrl}" target="_blank" class="btn-diet-action btn-diet-wa" style="padding: 8px 16px; font-size: 1.25rem;">
+            <ion-icon name="chatbubbles-outline"></ion-icon> Sorularınız İçin Yazın
+          </a>
+        ` : ''}
+      </div>
+    `;
+
+    // Geçmiş plan değişimi dinleyicisi
+    const histSelect = document.getElementById("dietPlanHistorySelect");
+    if (histSelect) {
+      histSelect.addEventListener("change", (e) => {
+        const selectedId = parseInt(e.target.value);
+        const targetPlan = allDietPlans.find(x => x.id === selectedId);
+        if (targetPlan) {
+          renderDietPlan(targetPlan);
+        }
+      });
+    }
+  }
+
   fetchProfile();
+  fetchDietPlan();
   fetchAppointments();
 });
+
 
 window.openReviewModal = async function(appointmentId, doctorName) {
   const { value: formValues } = await Swal.fire({

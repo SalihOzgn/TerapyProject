@@ -38,8 +38,73 @@ window.applyTranslations = function() {
   const elements = document.querySelectorAll('[data-i18n]');
   const clinicName = window.dynamicClinicName || "Fast Terapi"; 
 
+  // Detect domain & specialist context
+  const host = window.location.hostname;
+  let isSub = window.isSubdomain;
+  if (isSub === undefined) {
+    if (host.includes('.localhost')) {
+      const p = host.split('.localhost');
+      if (p[0] !== 'localhost' && p[0] !== '') isSub = true;
+    } else {
+      const p = host.split('.');
+      if (p.length >= 3 && p[0] !== 'www') isSub = true;
+    }
+    const testSub = new URLSearchParams(window.location.search).get('test_subdomain');
+    if (testSub) isSub = true;
+  }
+
+  const isDietitian = (window.specialistType === 'dietitian') ||
+                      (window.siteClinicData && window.siteClinicData.specialist_type === 'dietitian') ||
+                      document.body.classList.contains('dietitian-site') ||
+                      host.startsWith('dyt-') ||
+                      (new URLSearchParams(window.location.search).get('test_subdomain') || '').startsWith('dyt-');
+
   elements.forEach(element => {
+    // Dinamik iletişim bilgilerini statik çevirilerle ezme
+    if (element.classList.contains('dynamic-address') || 
+        element.classList.contains('dynamic-hours') ||
+        element.classList.contains('dynamic-phone') ||
+        element.classList.contains('dynamic-email')) {
+      return;
+    }
+
     const key = element.getAttribute('data-i18n');
+
+    // Context-aware overrides for navigation links
+    if (key === 'nav_services') {
+      if (isDietitian) {
+        element.innerHTML = (currentLang === 'en') ? 'Nutrition & Pricing' : 'Beslenme & Ücretler';
+        return;
+      } else if (isSub) {
+        element.innerHTML = (currentLang === 'en') ? 'Services & Pricing' : 'Hizmetler & Ücretler';
+        return;
+      } else {
+        element.innerHTML = (currentLang === 'en') ? 'Service Areas' : 'Hizmet Alanları';
+        return;
+      }
+    }
+
+    if (key === 'nav_about') {
+      if (isSub) {
+        element.innerHTML = (currentLang === 'en') ? 'About Me' : 'Hakkımda';
+        return;
+      } else {
+        element.innerHTML = (currentLang === 'en') ? 'About Platform' : 'Platform Hakkında';
+        return;
+      }
+    }
+
+    if (key === 'nav_doctors') {
+      if (isSub) {
+        const parentLi = element.closest('li');
+        if (parentLi) parentLi.style.display = 'none';
+        return;
+      } else {
+        element.innerHTML = (currentLang === 'en') ? 'Our Specialists' : 'Uzmanlarımız';
+        return;
+      }
+    }
+
     if (translations[key]) {
       let translatedText = translations[key];
       
@@ -57,6 +122,9 @@ window.applyTranslations = function() {
       }
     }
   });
+  if (typeof window.initAuthUI === 'function') {
+    window.initAuthUI();
+  }
 }
 
 function updateToggleLabel(lang) {

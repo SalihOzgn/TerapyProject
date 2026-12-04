@@ -6,6 +6,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>Fast Terapi - Randevu Al</title>
+    <script>
+      (function() {
+        var h = window.location.hostname;
+        var isSub = false;
+        if (h.includes('.localhost') && h !== 'localhost') isSub = true;
+        else if (h.split('.').length >= 3 && h.split('.')[0] !== 'www') isSub = true;
+        if (new URLSearchParams(window.location.search).get('test_subdomain')) isSub = true;
+        if (!isSub) {
+          window.location.replace("doctors.html");
+        }
+      })();
+    </script>
     <meta name="title" content="Fast Terapi - Randevu Al" />
     <meta name="description" content="Fast Terapi - Online Randevunuzu Alın" />
     
@@ -20,27 +32,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <style>
-      /* --- Global & Header --- */
-      .header { background-color: var(--ming); position: fixed; width: 100%; top: 0; z-index: 100; }
-      
-      @media (min-width: 1200px) {
-        .container { max-width: 1450px !important; }
-        .header .logo img { height: 90px !important; }
-        .navbar-list { gap: 20px !important; align-items: center; }
-        .navbar-link { font-size: 1.8rem !important; padding-inline: 18px !important; white-space: nowrap !important; font-weight: 600 !important; }
-        .navbar-item .btn { padding: 10px 20px !important; font-size: 1.5rem !important; }
-        .auth-item { margin-left: 10px; }
-        .auth-item:first-of-type { margin-left: auto; }
-      }
-
-      .lang-switcher { margin-left: 10px; display: flex; align-items: center; }
-      .lang-toggle-btn { background: var(--verdigris); color: white; border: none; padding: 4px 10px; border-radius: 20px; cursor: pointer; font-weight: 500; font-size: 1.1rem; display: flex; align-items: center; gap: 4px; transition: all 0.2s ease; }
-      .lang-toggle-btn:hover { background: var(--midnight-green); }
-      .lang-toggle-btn ion-icon { font-size: 1.4rem; }
-
-      .whatsapp-fab { position: fixed; bottom: 20px; left: 20px; width: 60px; height: 60px; background-color: #25d366; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); z-index: 1000; }
-      .whatsapp-fab img { width: 36px; height: 36px; }
-
       /* --- Appointment Section --- */
       .appointment-section {
         padding-block: 140px 60px;
@@ -223,10 +214,10 @@
             <li class="navbar-item"><a href="index.html" class="navbar-link title-md" data-i18n="nav_home">Ana Sayfa</a></li>
             <li class="navbar-item"><a href="aboutus.html" class="navbar-link title-md" data-i18n="nav_about">Hakkımızda</a></li>
             <li class="navbar-item"><a href="service.html" class="navbar-link title-md" data-i18n="nav_services">Hizmetler</a></li>
-            <li class="navbar-item"><a href="doctors.html" class="navbar-link title-md" data-i18n="nav_doctors">Doktorlar</a></li>
-            <li class="navbar-item"><a href="blog.html" class="navbar-link title-md">Blog & Videolar</a></li>
+            <li class="navbar-item nav-item-doctors"><a href="doctors.html" class="navbar-link title-md" data-i18n="nav_doctors">Doktorlar</a></li>
+            <li class="navbar-item nav-item-blog"><a href="blog.html" class="navbar-link title-md">Blog & Videolar</a></li>
             <li class="navbar-item"><a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a></li>
-            <li class="navbar-item"><a href="appointment.html" class="navbar-link title-md" data-i18n="nav_appointment">Randevu Al</a></li>
+            <li class="navbar-item nav-item-appointment"><a href="appointment.html" class="navbar-link title-md" data-i18n="nav_appointment">Randevu Al</a></li>
             <li class="navbar-item auth-item" id="loginItem"><a href="login.html" class="navbar-link title-md" data-i18n="nav_login">Giriş Yap</a></li>
             <li class="navbar-item user-dropdown" id="userMenu" style="display: none">
               <div class="user-trigger">
@@ -278,6 +269,27 @@
                     <label for="patientEmail" data-i18n="appointment_email_label">E-posta Adresiniz (İsteğe bağlı):</label>
                     <input type="email" id="patientEmail" name="patientEmail" class="box" placeholder="Örn: mail@ornek.com" />
                   </div>
+
+                  <!-- Diyetisyen İlk Sefer Ön Görüşmesi Özel Alanı -->
+                  <div id="dietitianPreliminaryBox" style="display: none; margin-bottom: 20px; background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%); border: 1.5px solid #10b981; border-radius: 12px; padding: 16px;">
+                    <div style="display: flex; align-items: flex-start; gap: 12px;">
+                      <div style="background: #10b981; color: white; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; flex-shrink: 0; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);">
+                        <i class="fas fa-gift"></i>
+                      </div>
+                      <div style="flex-grow: 1;">
+                        <h4 style="font-size: 1.55rem; color: #065f46; font-weight: 700; margin-bottom: 4px;">İlk Seansınıza Özel Ön Görüşme Fırsatı</h4>
+                        <p style="font-size: 1.3rem; color: #1e3a8a; margin-bottom: 10px; line-height: 1.4;">
+                          Diyetisyenimizle ilk defa görüşecek danışanlarımıza özel <strong>20 dakikalık ücretsiz tanışma ve ihtiyaç analizi</strong> randevusu.
+                        </p>
+                        <label id="preliminaryCheckboxContainer" style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 1.35rem; font-weight: 600; color: #047857; user-select: none;">
+                          <input type="checkbox" id="preliminaryCheck" style="width: 18px; height: 18px; accent-color: #10b981; cursor: pointer;" />
+                          <span>İlk sefere özgü Ön Görüşme randevusu almak istiyorum (20 Dakika - Ücretsiz)</span>
+                        </label>
+                        <div id="preliminaryEligibilityNote" style="display: none; font-size: 1.25rem; margin-top: 8px; font-weight: 500;"></div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="input-box">
                     <label for="service" data-i18n="appointment_service_label">Hizmet Seçin:</label>
                     <select id="service" name="service" class="box" required>
@@ -367,15 +379,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="email_main">Ana E-posta</span> :
-                    <a href="mailto:contact@therapy.com" class="contact-link"
-                      >contact@&shy;therapy.com</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="email_inquiry">Sorularınız İçin</span> :
-                    <a href="mailto:Info@fastterapi.com" class="contact-link"
-                      >Info@fastterapi.com</a
+                    <span data-i18n="email_main">E-posta</span> :
+                    <a href="mailto:contact@fastterapi.com" class="contact-link dynamic-email"
+                      >contact@fastterapi.com</a
                     >
                   </p>
                 </div>
@@ -386,15 +392,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="phone_office">Ofis Telefonu</span> :
-                    <a href="tel:0029129102320" class="contact-link"
+                    <span data-i18n="phone_office">Telefon</span> :
+                    <a href="tel:0029129102320" class="contact-link dynamic-phone"
                       >0029129102320</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="phone_mobile">Cep Telefonu</span> :
-                    <a href="tel:000232439493" class="contact-link"
-                      >000 2324 39493</a
                     >
                   </p>
                 </div>
@@ -411,7 +411,7 @@
             </p>
             <address class="address">
               <ion-icon name="map-outline"></ion-icon>
-              <span class="text" data-i18n="address_label">
+              <span class="text dynamic-address">
                 Turgut Özal Caddesi <br />
                 Adana, Çukurova 12345
               </span>

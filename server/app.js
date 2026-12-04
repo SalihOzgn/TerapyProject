@@ -6,11 +6,8 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const multer = require("multer");
 const fs = require("fs");
-const { translate } = require("google-translate-api-x");
 const crypto = require("crypto");
-const nodemailer = require("nodemailer");
 const dns = require("dns");
-const { Resend } = require("resend");
 
 // DNS çözümleme sırasını IPv4 öncelikli yap (Render ENETUNREACH hatası için kritik)
 if (dns.setDefaultResultOrder) {
@@ -20,12 +17,25 @@ if (dns.setDefaultResultOrder) {
 const JWT_SECRET = process.env.JWT_SECRET || "my_super_secret_key_123";
 
 // Resend yapılandırması (SMTP Port engellemelerini aşmak için HTTP API)
-let resend;
-if (process.env.RESEND_API_KEY) {
-  resend = new Resend(process.env.RESEND_API_KEY);
-} else {
-  console.warn("UYARI: RESEND_API_KEY bulunamadı. E-posta gönderimi çalışmayacaktır.");
-}
+// Lazy require: resend modülü require sırasında takılabiliyor
+let resend = null;
+const getResend = () => {
+  if (resend !== null) return resend;
+  if (!process.env.RESEND_API_KEY) {
+    console.warn("UYARI: RESEND_API_KEY bulunamadı. E-posta gönderimi çalışmayacaktır.");
+    return null;
+  }
+  try {
+    const { Resend } = require("resend");
+    resend = new Resend(process.env.RESEND_API_KEY);
+  } catch (err) {
+    console.warn("UYARI: resend modülü yüklenemedi. E-posta gönderimi çalışmayacaktır. Hata:", err.message);
+    resend = false;
+  }
+  return resend || null;
+};
+// İlk kullanım anında yüklensin diye boot sırasında çağırmıyoruz
+void getResend;
 
 const express = require("express");
 const path = require("path");
@@ -62,7 +72,54 @@ app.use(helmet({
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 dakika
   max: 1500, // Test aşamasında 429 hatasını önlemek için 150'den 1500'e çıkarıldı
-  message: { error: "Çok fazla istek gönderdiniz. Lütfen daha sonra tekrar deneyin." }
+  message: { error: "Çok fazla istek gönderdiniz. Lütfen daha sonra tekrar deneyin." },
+  validate: { trustProxy: false, ip: false }
+});
+
+// Subdomain çıkarma fonksiyonu
+const extractSubdomain = (req) => {
+  const host = req.hostname;
+  if (!host) return null;
+  if (req.query && req.query.test_subdomain) {
+    return req.query.test_subdomain;
+  }
+  if (host.includes('.localhost')) {
+    const parts = host.split('.localhost');
+    if (parts[0] !== 'localhost' && parts[0] !== '') return parts[0];
+  } else if (host.includes('.loca.lt')) {
+    const parts = host.split('.loca.lt');
+    if (parts[0] !== 'fastterapi' && parts[0] !== '') return parts[0];
+  } else if (host.includes('.serveo.net') || host.includes('.serveousercontent.com')) {
+    const domainSuffix = host.includes('.serveo.net') ? '.serveo.net' : '.serveousercontent.com';
+    const parts = host.split(domainSuffix);
+    if (parts[0] !== 'fastterapi' && parts[0] !== '') return parts[0];
+  } else {
+    const parts = host.split('.');
+    if (parts.length >= 3 && parts[0] !== 'www') {
+      return parts[0];
+    }
+  }
+  return null;
+};
+
+// Ana domainde Blog & Videolar ve Randevu sayfalarına; alt domainlerde Doktorlar sayfasına yönlendir
+app.use((req, res, next) => {
+  const subdomain = extractSubdomain(req);
+  const cleanPath = req.path.toLowerCase();
+  if (!subdomain) {
+    if (cleanPath === '/blog.html' || cleanPath === '/blog') {
+      return res.redirect(302, '/');
+    }
+    if (cleanPath === '/appointment.html' || cleanPath === '/appointment') {
+      return res.redirect(302, '/doctors.html');
+    }
+  } else {
+    // Alt domainlerde (klinik/uzman sitelerinde) Doktorlar sayfası kaldırıldı, ana sayfaya yönlendir
+    if (cleanPath === '/doctors.html' || cleanPath === '/doctors') {
+      return res.redirect(302, '/');
+    }
+  }
+  next();
 });
 
 // JSON okumak için
@@ -358,6 +415,37 @@ async function ensureColumnsExist() {
     try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS tc_no VARCHAR(11);`); } catch(e){}
     try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS diploma_no VARCHAR(50);`); } catch(e){}
     try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS document_path TEXT;`); } catch(e){}
+    try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+    try { await db.query(`ALTER TABLE clinic_requests ADD COLUMN IF NOT EXISTS specialties TEXT;`); } catch(e){}
+    try { await db.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+    try { await db.query(`ALTER TABLE doctors ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+    try { await db.query(`ALTER TABLE doctors ADD COLUMN IF NOT EXISTS specialties TEXT;`); } catch(e){}
+    try { await db.query(`ALTER TABLE site_content ADD COLUMN IF NOT EXISTS specialist_type VARCHAR(50) DEFAULT 'psychologist';`); } catch(e){}
+
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS diet_measurements (
+        id SERIAL PRIMARY KEY,
+        clinic_id INTEGER REFERENCES clinics(id) ON DELETE CASCADE,
+        patient_name VARCHAR(255) NOT NULL,
+        patient_email VARCHAR(255),
+        patient_phone VARCHAR(50),
+        measurement_date DATE DEFAULT CURRENT_DATE,
+        weight DECIMAL(5, 2),
+        height DECIMAL(5, 2),
+        bmi DECIMAL(4, 1),
+        body_fat DECIMAL(4, 1),
+        waist DECIMAL(5, 2),
+        hip DECIMAL(5, 2),
+        chest DECIMAL(5, 2),
+        target_calories INTEGER,
+        diet_notes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    try { await db.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE SET NULL;`); } catch(e){}
+    try { await db.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS title VARCHAR(255);`); } catch(e){}
+    try { await db.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS water_target VARCHAR(100);`); } catch(e){}
+    try { await db.query(`ALTER TABLE diet_measurements ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;`); } catch(e){}
 
     // --- FINANSAL TABLOLAR VE KOLONLAR ---
     try { await db.query(`ALTER TABLE clinics ADD COLUMN IF NOT EXISTS balance DECIMAL(12, 2) DEFAULT 0.00;`); } catch(e){}
@@ -592,6 +680,71 @@ app.get("/", (req, res) => {
 // APPOINTMENTS API
 // ==========================================
 
+// Danışanın ilk sefere özel ön görüşme hakkını kontrol et (Yalnızca Diyetisyen alt domainleri için)
+app.get("/api/appointments/check-eligibility", async (req, res) => {
+  try {
+    const { phone, email, userId } = req.query;
+
+    // 1. Klinik tipini doğrula (yalnızca diyetisyen klinikleri)
+    const clinicRes = await db.query(
+      "SELECT id, specialist_type FROM clinics WHERE id = $1",
+      [req.clinic_id]
+    );
+    const specialistType = clinicRes.rows[0]?.specialist_type || "psychologist";
+    const isDietitian = specialistType === "dietitian";
+
+    if (!isDietitian) {
+      return res.json({
+        eligible: false,
+        is_dietitian: false,
+        reason: "Ön görüşme yalnızca diyetisyen klinikleri için geçerlidir."
+      });
+    }
+
+    // Telefon veya e-posta girilmediyse henüz kontrol edilemez ama diyetisyen olduğunu bildir
+    const cleanPhone = (phone || "").replace(/\D/g, "");
+    const cleanEmail = (email || "").trim().toLowerCase();
+    const uId = userId ? parseInt(userId) : null;
+
+    if (!cleanPhone && !cleanEmail && !uId) {
+      return res.json({
+        eligible: true,
+        is_dietitian: true,
+        is_first_time: true,
+        max_duration: 20
+      });
+    }
+
+    // 2. Bu klinikte daha önce iptal edilmemiş randevu var mı kontrol et
+    const checkRes = await db.query(`
+      SELECT id, appointment_date, status FROM appointments
+      WHERE clinic_id = $1 
+        AND (status IS NULL OR status != 'İptal Edildi')
+        AND (
+          ($2 != '' AND REGEXP_REPLACE(patient_phone, '\\D', '', 'g') LIKE '%' || $2 || '%')
+          OR ($3 != '' AND LOWER(TRIM(patient_email)) = $3)
+          OR ($4::integer IS NOT NULL AND user_id = $4)
+        )
+      LIMIT 1
+    `, [req.clinic_id, cleanPhone ? cleanPhone.slice(-10) : '', cleanEmail, uId]);
+
+    const isFirstTime = checkRes.rowCount === 0;
+
+    res.json({
+      eligible: isFirstTime,
+      is_first_time: isFirstTime,
+      is_dietitian: true,
+      max_duration: 20,
+      reason: isFirstTime 
+        ? "İlk randevunuza özel 20 dakikalık ücretsiz ön görüşmeden faydalanabilirsiniz."
+        : "Bu klinikten daha önce randevu aldığınız tespit edildi. İlk sefere özel ön görüşme yalnızca yeni danışanlar için geçerlidir."
+    });
+  } catch (err) {
+    console.error("Check eligibility error:", err);
+    res.status(500).json({ error: "Uygunluk kontrolü yapılamadı." });
+  }
+});
+
 // Randevu Al (POST) - Ödeme sonrası gerçek kayıt
 app.post("/api/appointments", async (req, res) => {
   // ANA SİTEDEN RANDEVU ALINMAYACAK (req.isMainDomain veya req.clinic_id === 1 kontrolü)
@@ -599,17 +752,84 @@ app.post("/api/appointments", async (req, res) => {
     return res.status(403).json({ error: "Ana siteden randevu alınamamaktadır. Lütfen ilgili doktorun sayfasını ziyaret edin." });
   }
 
-  const { patientName, patientPhone, patientEmail, service, therapist, selectedDateTime, userId, service_price } = req.body;
+  const { 
+    patientName, 
+    patientPhone, 
+    patientEmail, 
+    service, 
+    therapist, 
+    selectedDateTime, 
+    userId, 
+    service_price,
+    is_preliminary,
+    duration 
+  } = req.body;
 
   if (!patientName || !patientPhone || !service || !therapist || !selectedDateTime) {
     return res.status(400).json({ error: "Lütfen gerekli tüm alanları doldurun." });
   }
 
   try {
+    // Seçilen hizmetin ön görüşme olup olmadığını veritabanından da teyit et
+    const serviceRes = await db.query(
+      "SELECT id, title, price, is_preliminary, duration FROM services WHERE id = $1 AND clinic_id = $2", 
+      [service, req.clinic_id]
+    );
+    const serviceData = serviceRes.rows[0] || {};
+    
+    const isPreliminaryBooking = Boolean(is_preliminary || serviceData.is_preliminary);
+
+    // Eğer Ön Görüşme ise:
+    let finalDuration = 60;
+    let finalPrice = service_price !== undefined && service_price !== null ? service_price : (serviceData.price || 0);
+
+    if (isPreliminaryBooking) {
+      // 1. Klinik tipini doğrula (yalnızca diyetisyen)
+      const clinicRes = await db.query("SELECT specialist_type FROM clinics WHERE id = $1", [req.clinic_id]);
+      const specType = clinicRes.rows[0]?.specialist_type || 'psychologist';
+      if (specType !== 'dietitian') {
+        return res.status(400).json({ error: "Ön görüşme randevusu yalnızca diyetisyen klinikleri için geçerlidir." });
+      }
+
+      // 2. Süre kontrolü: En fazla 20 dakika olmalı!
+      const requestedDuration = parseInt(duration) || serviceData.duration || 20;
+      if (requestedDuration > 20) {
+        return res.status(400).json({ error: "Diyetisyen ön görüşme süresi 20 dakikadan fazla olamaz." });
+      }
+      finalDuration = Math.min(requestedDuration, 20); // Maksimum 20 dakika
+
+      // 3. İlk defa randevu alıp almadığını KESİN kontrol et
+      const cleanPhone = (patientPhone || "").replace(/\D/g, "");
+      const cleanEmail = (patientEmail || "").trim().toLowerCase();
+      const uId = userId ? parseInt(userId) : null;
+
+      const previousAppRes = await db.query(`
+        SELECT id FROM appointments
+        WHERE clinic_id = $1 
+          AND (status IS NULL OR status != 'İptal Edildi')
+          AND (
+            ($2 != '' AND REGEXP_REPLACE(patient_phone, '\\D', '', 'g') LIKE '%' || $2 || '%')
+            OR ($3 != '' AND LOWER(TRIM(patient_email)) = $3)
+            OR ($4::integer IS NOT NULL AND user_id = $4)
+          )
+        LIMIT 1
+      `, [req.clinic_id, cleanPhone ? cleanPhone.slice(-10) : '', cleanEmail, uId]);
+
+      if (previousAppRes.rowCount > 0) {
+        return res.status(400).json({ 
+          error: "İlk sefere özel 20 dakikalık ön görüşme randevusu yalnızca bu klinikten ilk defa randevu alan danışanlar için geçerlidir. Daha önce randevunuz bulunduğu için lütfen standart hizmetlerimizden birini seçiniz." 
+        });
+      }
+
+      finalPrice = 0.00; // Ön görüşme ilk sefer ücretsizdir
+    } else {
+      finalDuration = parseInt(duration) || serviceData.duration || 60;
+    }
+
     const result = await db.query(
-      `INSERT INTO appointments (clinic_id, patient_name, patient_phone, patient_email, service_id, doctor_id, appointment_date, user_id, price)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-      [req.clinic_id, patientName, patientPhone, patientEmail, service, therapist, selectedDateTime, userId || null, service_price || null]
+      `INSERT INTO appointments (clinic_id, patient_name, patient_phone, patient_email, service_id, doctor_id, appointment_date, user_id, price, is_preliminary, duration)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+      [req.clinic_id, patientName, patientPhone, patientEmail, service, therapist, selectedDateTime, userId || null, finalPrice, isPreliminaryBooking, finalDuration]
     );
     res.json({ message: "Randevunuz başarıyla oluşturuldu.", appointment: result.rows[0] });
   } catch (err) {
@@ -621,13 +841,16 @@ app.post("/api/appointments", async (req, res) => {
 // Takvim İçin Dolu Saatleri Getir (GET - Müşteriler İçin)
 app.get("/api/appointments/booked", async (req, res) => {
   try {
-    const result = await db.query(`SELECT appointment_date FROM appointments WHERE clinic_id = $1`, [req.clinic_id]);
+    const result = await db.query(
+      `SELECT appointment_date, duration, is_preliminary FROM appointments WHERE clinic_id = $1 AND (status IS NULL OR status != 'İptal Edildi')`, 
+      [req.clinic_id]
+    );
     const bookedEvents = result.rows.map(row => {
-      // Randevuyu 1 saatlik dolu bir blok olarak takvime gönderiyoruz
       const start = new Date(row.appointment_date);
-      const end = new Date(start.getTime() + 60 * 60 * 1000); // 1 saat eklendi
+      const durationMinutes = row.duration || (row.is_preliminary ? 20 : 60);
+      const end = new Date(start.getTime() + durationMinutes * 60 * 1000);
       return {
-        title: "Dolu",
+        title: row.is_preliminary ? "Dolu (Ön Görüşme - 20 Dk)" : "Dolu",
         start: start.toISOString(),
         end: end.toISOString(),
         color: "#ff0000", // Kırmızı renk
@@ -648,7 +871,7 @@ app.get("/api/appointments", authenticateAdmin, async (req, res) => {
     const result = await db.query(`
       SELECT 
         a.id, a.patient_name, a.patient_phone, a.patient_email, a.appointment_date,
-        a.status, a.created_at, a.price,
+        a.status, a.created_at, a.price, a.is_preliminary, a.duration,
         s.title as service_name,
         d.full_name as doctor_name
       FROM appointments a
@@ -820,6 +1043,7 @@ app.post("/api/translate", async (req, res) => {
   if (!text) return res.status(400).json({ error: "Text is required" });
 
   try {
+    const { translate } = require("google-translate-api-x");
     const result = await translate(text, { to: target || 'en' });
     const translatedText = result.text;
 
@@ -842,9 +1066,9 @@ app.post("/api/translate", async (req, res) => {
   }
 });
 
-// --- DOKTOR KAYIT BAŞVURUSU (Açık API) ---
+// --- DOKTOR VE DİYETİSYEN KAYIT BAŞVURUSU (Açık API) ---
 app.post("/api/doctor-signup", upload.single("document"), async (req, res) => {
-  const { name, title, email, password, subdomain, phone, tc_no, diploma_no } = req.body;
+  const { name, title, email, password, subdomain, phone, tc_no, diploma_no, specialist_type, specialties } = req.body;
   const document_path = req.file ? `/uploads/${req.file.filename}` : null;
 
   if (!name || !email || !password || !subdomain || !tc_no || !diploma_no || !document_path) {
@@ -872,15 +1096,18 @@ app.post("/api/doctor-signup", upload.single("document"), async (req, res) => {
     // 3. Şifre Hashleme
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    const finalSpecialistType = specialist_type === 'dietitian' ? 'dietitian' : 'psychologist';
+    const defaultTitle = finalSpecialistType === 'dietitian' ? 'Uzman Diyetisyen' : 'Uzman Terapist';
+
     // 4. İsteği Kaydet
     await db.query(
-      "INSERT INTO clinic_requests (doctor_name, doctor_title, email, password, subdomain, phone, tc_no, diploma_no, document_path) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
-      [name, title || 'Uzman Terapist', email, hashedPassword, subdomain.toLowerCase().trim(), phone || null, tc_no, diploma_no, document_path]
+      "INSERT INTO clinic_requests (doctor_name, doctor_title, email, password, subdomain, phone, tc_no, diploma_no, document_path, specialist_type, specialties) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+      [name, title || defaultTitle, email, hashedPassword, subdomain.toLowerCase().trim(), phone || null, tc_no, diploma_no, document_path, finalSpecialistType, specialties || null]
     );
 
     res.status(201).json({ message: "Başvurunuz başarıyla alındı. Süper admin onayından sonra size bilgi verilecektir." });
   } catch (err) {
-    console.error("Doctor Signup Request Error:", err);
+    console.error("Doctor/Dietitian Signup Request Error:", err);
     res.status(500).json({ error: "Başvuru sırasında bir hata oluştu." });
   }
 });
@@ -906,13 +1133,14 @@ app.post("/api/super-admin/approve-request/:id", authenticateSuperAdmin, async (
     if (requestRes.rowCount === 0) return res.status(404).json({ error: "Başvuru bulunamadı." });
 
     const reqData = requestRes.rows[0];
+    const isDietitian = reqData.specialist_type === 'dietitian';
 
     await db.query("BEGIN");
 
     // 1. Kliniği oluştur
     const clinicResult = await db.query(
-      "INSERT INTO clinics (name, subdomain) VALUES ($1, $2) RETURNING id",
-      [reqData.doctor_name, reqData.subdomain]
+      "INSERT INTO clinics (name, subdomain, specialist_type) VALUES ($1, $2, $3) RETURNING id",
+      [reqData.doctor_name, reqData.subdomain, reqData.specialist_type || 'psychologist']
     );
     const clinicId = clinicResult.rows[0].id;
 
@@ -922,39 +1150,70 @@ app.post("/api/super-admin/approve-request/:id", authenticateSuperAdmin, async (
       [clinicId, reqData.doctor_name, reqData.email, reqData.password, reqData.phone]
     );
 
-    // 3. Doktor profilini oluştur
+    // 3. Doktor / Diyetisyen profilini oluştur
+    const defaultBio = isDietitian
+      ? 'Merhaba! Sağlıklı, dengeli ve sürdürülebilir beslenme hedeflerinize bilimsel ve kişiye özel yöntemlerle ulaşmanız için buradayım.'
+      : 'Merhaba, web siteme hoş geldiniz!';
+
     await db.query(
-      "INSERT INTO doctors (clinic_id, full_name, title, email, phone, is_active, bio) VALUES ($1, $2, $3, $4, $5, true, 'Merhaba, web siteme hoş geldiniz!')",
-      [clinicId, reqData.doctor_name, reqData.doctor_title, reqData.email, reqData.phone]
+      "INSERT INTO doctors (clinic_id, full_name, title, email, phone, is_active, bio, specialist_type, specialties) VALUES ($1, $2, $3, $4, $5, true, $6, $7, $8)",
+      [clinicId, reqData.doctor_name, reqData.doctor_title, reqData.email, reqData.phone, defaultBio, reqData.specialist_type || 'psychologist', reqData.specialties || null]
     );
 
-    // 4. Site içeriğini başlat (Zorunlu tüm alanlara varsayılan değerler eklendi)
-    await db.query(
-      `INSERT INTO site_content (
-        clinic_id, site_title, about_title, about_text, about_image,
-        feature_title1, feature_title2, feature_title3,
-        feature_desc1, feature_desc2, feature_desc3,
-        feature1, feature2, feature3, feature4,
-        site_logo_url, whatsapp_number
-      ) VALUES ($1, $2, 'Hakkımda', 'Danışanlarımıza en iyi hizmeti sunmak için buradayız.', './assets/images/about-banner.png',
-        'Nitelikler', 'Deneyim', 'Uzmanlık Alanları',
-        'Yüksek lisans ve sertifikalı eğitimler.', '10+ yıllık klinik tecrübe.', 'Bireysel ve yetişkin terapisi.',
-        'Sertifikalı ve Lisanslı', 'Klinik Deneyim', 'Özel Teknikler', 'Empatik Yaklaşım',
-        './assets/images/fast-terapi-logo.png', $3
-      )`,
-      [clinicId, reqData.doctor_name, reqData.phone]
-    );
+    // 4. Site içeriğini başlat (Diyetisyen veya Psikoloğa göre özelleştirilmiş)
+    if (isDietitian) {
+      await db.query(
+        `INSERT INTO site_content (
+          clinic_id, site_title, about_title, about_text, about_image,
+          feature_title1, feature_title2, feature_title3,
+          feature_desc1, feature_desc2, feature_desc3,
+          feature1, feature2, feature3, feature4,
+          site_logo_url, whatsapp_number, specialist_type
+        ) VALUES ($1, $2, 'Sağlıklı Beslenme ve Yaşam', 'Kişiye özel beslenme programları, metabolizma analizi ve sürdürülebilir alışkanlıklar ile hedeflerinize güvenle ulaşın. Yasaksız ve bilimsel beslenme ilkeleriyle yanınızdayım.', './assets/images/about-banner.png',
+          'Kişisel Menü', 'Haftalık Takip', 'Ölçüm & Analiz',
+          'Kan tahlili ve yaşam tarzınıza özel hazırlanan dengeli listeler.', 'Düzenli motivasyon ve haftalık ölçüm güncellemeleri.', 'VKİ, yağ ve kas dengesi odaklı ilerleme takibi.',
+          'Lisanslı Diyetisyen', 'Kişiye Özel Beslenme', 'Sürdürülebilir Diyet', 'Sürekli İletişim',
+          './assets/images/fast-terapi-logo.png', $3, 'dietitian'
+        )`,
+        [clinicId, reqData.doctor_name, reqData.phone]
+      );
+
+      // Diyetisyene özel başlangıç hizmetlerini ekle
+      await db.query(
+        `INSERT INTO services (clinic_id, title, dsc, price, image_path, is_preliminary, duration) VALUES
+         ($1, 'İlk Seans Ön Görüşmesi (20 Dk)', 'İlk defa randevu alacak danışanlara özel 20 dakikalık ücretsiz tanışma ve ihtiyaç analizi görüşmesi.', 0.00, './assets/images/service-1.png', true, 20),
+         ($1, 'Online Beslenme & Diyet Danışmanlığı', 'Kişiye özel haftalık beslenme listesi, WhatsApp soru-cevap desteği ve haftalık tartı kontrolü.', 750.00, './assets/images/service-1.png', false, 60),
+         ($1, 'Kilo Alma & Verme Programı', 'Metabolizma hızınıza ve hedeflerinize uygun, yasaksız ve dengeli beslenme takvimi.', 850.00, './assets/images/service-2.png', false, 60),
+         ($1, 'Sporcu Beslenmesi & Performans', 'Antrenman öncesi-sonrası makro hesaplamaları ve performans artırıcı dengeli menüler.', 950.00, './assets/images/service-3.png', false, 60),
+         ($1, 'Hastalıklarda Tıbbi Beslenme', 'İnsülin direnci, diyabet, PCOS, tiroid ve sindirim dostu eliminasyon planı.', 900.00, './assets/images/service-4.png', false, 60)`,
+        [clinicId]
+      );
+    } else {
+      await db.query(
+        `INSERT INTO site_content (
+          clinic_id, site_title, about_title, about_text, about_image,
+          feature_title1, feature_title2, feature_title3,
+          feature_desc1, feature_desc2, feature_desc3,
+          feature1, feature2, feature3, feature4,
+          site_logo_url, whatsapp_number, specialist_type
+        ) VALUES ($1, $2, 'Hakkımda', 'Danışanlarımıza en iyi hizmeti sunmak için buradayız.', './assets/images/about-banner.png',
+          'Nitelikler', 'Deneyim', 'Uzmanlık Alanları',
+          'Yüksek lisans ve sertifikalı eğitimler.', '10+ yıllık klinik tecrübe.', 'Bireysel ve yetişkin terapisi.',
+          'Sertifikalı ve Lisanslı', 'Klinik Deneyim', 'Özel Teknikler', 'Empatik Yaklaşım',
+          './assets/images/fast-terapi-logo.png', $3, 'psychologist'
+        )`,
+        [clinicId, reqData.doctor_name, reqData.phone]
+      );
+    }
 
     // 5. Başvuru durumunu güncelle
     await db.query("UPDATE clinic_requests SET status = 'approved' WHERE id = $1", [id]);
 
     await db.query("COMMIT");
-    res.json({ message: "Başvuru onaylandı ve doktor sitesi kuruldu." });
+    res.json({ message: "Başvuru onaylandı ve klinik sitesi kuruldu." });
   } catch (err) {
     await db.query("ROLLBACK");
     console.error("Approve Request Error:", err);
-    
-    // Hatanın ne olduğunu tam görebilmek için raw mesajı gönderelim
     res.status(500).json({ error: "Hata Detayı: " + err.message });
   }
 });
@@ -1257,12 +1516,42 @@ app.listen(PORT, () => {
 
 app.get("/api/site-content", async (req, res) => {
   try {
+    const clinicRes = await db.query("SELECT id, name, subdomain, specialist_type FROM clinics WHERE id = $1", [req.clinic_id]);
+    const clinicInfo = clinicRes.rowCount > 0 ? clinicRes.rows[0] : {};
+
+    const doctorRes = await db.query(
+      "SELECT full_name, title, image_path, phone, email, bio, specialties, specialist_type FROM doctors WHERE clinic_id = $1 LIMIT 1",
+      [req.clinic_id]
+    );
+    const doctorInfo = doctorRes.rowCount > 0 ? doctorRes.rows[0] : {};
+
     const result = await db.query("SELECT * FROM site_content WHERE clinic_id = $1 LIMIT 1", [req.clinic_id]);
 
-    if (result.rowCount === 0) {
-      return res.json({ about_title: "Hakkımızda", about_text: "" });
-    }
-    res.json(result.rows[0]);
+    let content = result.rowCount > 0 ? result.rows[0] : { about_title: "Hakkımızda", about_text: "" };
+
+    const isDietitianClinic = clinicInfo.specialist_type === 'dietitian' ||
+                              doctorInfo.specialist_type === 'dietitian' ||
+                              content.specialist_type === 'dietitian' ||
+                              (clinicInfo.subdomain && clinicInfo.subdomain.startsWith('dyt-'));
+
+    const specialistType = isDietitianClinic ? 'dietitian' : (content.specialist_type || doctorInfo.specialist_type || clinicInfo.specialist_type || 'psychologist');
+
+    res.json({
+      ...content,
+      contact_phone: content.contact_phone || doctorInfo.phone || null,
+      contact_email: content.contact_email || doctorInfo.email || null,
+      contact_address: content.contact_address || null,
+      working_hours: content.working_hours || null,
+      specialist_type: specialistType,
+      clinic_id: req.clinic_id,
+      clinic_name: clinicInfo.name || content.site_title,
+      subdomain: clinicInfo.subdomain,
+      doctor_name: doctorInfo.full_name,
+      doctor_title: doctorInfo.title,
+      doctor_image: doctorInfo.image_path,
+      doctor_bio: doctorInfo.bio,
+      doctor_specialties: doctorInfo.specialties
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "DB Site-content Error" });
@@ -1278,11 +1567,14 @@ app.get("/api/user/me", authenticateUser, async (req, res) => {
   try {
     let userData = { ...req.user };
     
-    // Eğer kullanıcı doktor ise, profil resmini de getir
+    // Eğer kullanıcı doktor/diyetisyen ise, detayları da getir
     if (req.user.role === 'admin' && req.user.clinic_id && req.user.clinic_id !== 1) {
-      const doctorRes = await db.query("SELECT image_path FROM doctors WHERE clinic_id = $1", [req.user.clinic_id]);
+      const doctorRes = await db.query("SELECT image_path, title, specialist_type, specialties FROM doctors WHERE clinic_id = $1 LIMIT 1", [req.user.clinic_id]);
       if (doctorRes.rows.length > 0) {
         userData.doctor_image_path = doctorRes.rows[0].image_path;
+        userData.doctor_title = doctorRes.rows[0].title;
+        userData.specialist_type = doctorRes.rows[0].specialist_type || 'psychologist';
+        userData.specialties = doctorRes.rows[0].specialties;
       }
     }
     
@@ -1292,6 +1584,170 @@ app.get("/api/user/me", authenticateUser, async (req, res) => {
     res.status(500).json({ error: "Kullanıcı profili alınamadı." });
   }
 });
+
+// ==========================================
+// DİYETİSYEN DANIŞAN VE ÖLÇÜM YÖNETİMİ API
+// ==========================================
+
+// Kliniğe kayıtlı danışanları listele (Diyetisyenin hasta seçimi için)
+app.get("/api/dietitian/patients", authenticateAdmin, async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT id, name, surname, email, phone, created_at 
+       FROM users 
+       WHERE clinic_id = $1 AND role = 'user' 
+       ORDER BY name ASC, surname ASC`,
+      [req.clinic_id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Dietitian get patients error:", err);
+    res.status(500).json({ error: "Danışan listesi alınamadı." });
+  }
+});
+
+// Danışan ölçümlerini ve beslenme notlarını listele
+app.get("/api/dietitian/measurements", authenticateAdmin, async (req, res) => {
+  try {
+    const { patient_phone, patient_email, user_id } = req.query;
+    let query = `
+      SELECT dm.*, u.name as linked_user_name, u.surname as linked_user_surname, u.email as linked_user_email
+      FROM diet_measurements dm
+      LEFT JOIN users u ON dm.user_id = u.id
+      WHERE dm.clinic_id = $1
+    `;
+    let params = [req.clinic_id];
+
+    if (user_id) {
+      params.push(user_id);
+      query += ` AND dm.user_id = $${params.length}`;
+    } else if (patient_phone) {
+      params.push(patient_phone);
+      query += ` AND dm.patient_phone = $${params.length}`;
+    } else if (patient_email) {
+      params.push(patient_email);
+      query += ` AND dm.patient_email = $${params.length}`;
+    }
+
+    query += " ORDER BY dm.measurement_date DESC, dm.id DESC";
+    const result = await db.query(query, params);
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Diet measurements get error:", err);
+    res.status(500).json({ error: "Ölçüm kayıtları alınamadı." });
+  }
+});
+
+// Yeni danışan ölçümü veya diyet planı kaydet
+app.post("/api/dietitian/measurements", authenticateAdmin, async (req, res) => {
+  const { 
+    user_id, patient_name, patient_email, patient_phone, 
+    measurement_date, weight, height, bmi, body_fat, waist, hip, chest, 
+    target_calories, diet_notes, title, water_target 
+  } = req.body;
+
+  if (!patient_name && !user_id) {
+    return res.status(400).json({ error: "Danışan seçilmeli veya adı girilmelidir." });
+  }
+
+  try {
+    let finalName = patient_name;
+    let finalEmail = patient_email;
+    let finalPhone = patient_phone;
+
+    if (user_id) {
+      const uRes = await db.query("SELECT name, surname, email, phone FROM users WHERE id = $1 AND clinic_id = $2", [user_id, req.clinic_id]);
+      if (uRes.rows.length > 0) {
+        const u = uRes.rows[0];
+        if (!finalName) finalName = `${u.name} ${u.surname || ''}`.trim();
+        if (!finalEmail) finalEmail = u.email;
+        if (!finalPhone) finalPhone = u.phone;
+      }
+    }
+
+    const result = await db.query(
+      `INSERT INTO diet_measurements (
+        clinic_id, user_id, patient_name, patient_email, patient_phone, measurement_date,
+        weight, height, bmi, body_fat, waist, hip, chest, target_calories, diet_notes,
+        title, water_target
+      ) VALUES ($1, $2, $3, $4, $5, COALESCE($6::date, CURRENT_DATE), $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+      RETURNING *`,
+      [
+        req.clinic_id,
+        user_id ? parseInt(user_id) : null,
+        finalName,
+        finalEmail || null,
+        finalPhone || null,
+        measurement_date || null,
+        weight ? parseFloat(weight) : null,
+        height ? parseFloat(height) : null,
+        bmi ? parseFloat(bmi) : null,
+        body_fat ? parseFloat(body_fat) : null,
+        waist ? parseFloat(waist) : null,
+        hip ? parseFloat(hip) : null,
+        chest ? parseFloat(chest) : null,
+        target_calories ? parseInt(target_calories) : null,
+        diet_notes || null,
+        title || null,
+        water_target || null
+      ]
+    );
+
+    res.status(201).json({ message: "Ölçüm ve diyet planı başarıyla kaydedildi.", measurement: result.rows[0] });
+  } catch (err) {
+    console.error("Diet measurement create error:", err);
+    res.status(500).json({ error: "Ölçüm kaydedilirken bir hata oluştu." });
+  }
+});
+
+// Ölçüm kaydı sil
+app.delete("/api/dietitian/measurements/:id", authenticateAdmin, async (req, res) => {
+  const { id } = req.params;
+  try {
+    const result = await db.query("DELETE FROM diet_measurements WHERE id = $1 AND clinic_id = $2 RETURNING id", [id, req.clinic_id]);
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Kayıt bulunamadı veya yetkiniz yok." });
+    }
+    res.json({ message: "Kayıt başarıyla silindi." });
+  } catch (err) {
+    console.error("Diet measurement delete error:", err);
+    res.status(500).json({ error: "Kayıt silinemedi." });
+  }
+});
+
+// Üye Danışan: Kendisine özel tanımlanmış diyet planını getir
+app.get("/api/user/diet-plan", authenticateUser, async (req, res) => {
+  try {
+    const result = await db.query(
+      `SELECT dm.*, 
+              d.full_name as doctor_name, 
+              d.title as doctor_title, 
+              d.phone as doctor_phone,
+              d.image_path as doctor_image,
+              c.name as clinic_name,
+              c.subdomain as clinic_subdomain,
+              c.specialist_type
+       FROM diet_measurements dm
+       JOIN clinics c ON dm.clinic_id = c.id
+       LEFT JOIN doctors d ON d.clinic_id = dm.clinic_id
+       WHERE (dm.user_id = $1 OR (LOWER(dm.patient_email) = LOWER($2) AND dm.clinic_id = $3))
+         AND (dm.is_active = TRUE OR dm.is_active IS NULL)
+       ORDER BY dm.measurement_date DESC, dm.id DESC`,
+      [req.user.id, req.user.email, req.user.clinic_id]
+    );
+
+    res.json({
+      activePlan: result.rows[0] || null,
+      allPlans: result.rows,
+      specialist_type: result.rows[0]?.specialist_type || null
+    });
+  } catch (err) {
+    console.error("User diet plan get error:", err);
+    res.status(500).json({ error: "Diyet planı alınamadı." });
+  }
+});
+
+
 
 // Update User Profile
 app.put("/api/user/me", authenticateUser, async (req, res) => {
@@ -1381,6 +1837,7 @@ app.get("/api/user/appointments", authenticateUser, async (req, res) => {
     const result = await db.query(`
       SELECT 
         a.id, a.patient_name, a.appointment_date, a.status, a.created_at, a.meeting_room, a.meeting_status,
+        a.is_preliminary, a.duration, a.price,
         s.title as service_name,
         d.full_name as doctor_name,
         r.rating as review_rating,
@@ -1432,7 +1889,7 @@ app.get("/api/appointments/:id/meeting", authenticateAnyUser, async (req, res) =
     const result = await db.query(`
       SELECT 
         a.id, a.clinic_id, a.patient_name, a.patient_phone, a.patient_email, a.appointment_date, a.status, a.user_id,
-        a.meeting_room, a.meeting_notes, a.meeting_status,
+        a.meeting_room, a.meeting_notes, a.meeting_status, a.is_preliminary, a.duration,
         s.title as service_name,
         d.full_name as doctor_name
       FROM appointments a
@@ -1495,6 +1952,8 @@ app.get("/api/appointments/:id/meeting", authenticateAnyUser, async (req, res) =
       appointment_date: appData.appointment_date,
       status: appData.status,
       is_doctor: isDoctor,
+      is_preliminary: Boolean(appData.is_preliminary),
+      duration: appData.duration || (appData.is_preliminary ? 20 : 60),
       user_display_name: isDoctor ? doctorName : patientName,
       pastNotesHistory: pastNotesHistory
     });
@@ -1610,6 +2069,9 @@ function formatVideoEmbedUrl(url) {
 // Get All Blogs & Videos (Public)
 app.get("/api/blogs", async (req, res) => {
   try {
+    if (req.isMainDomain) {
+      return res.json([]);
+    }
     const result = await db.query(`
       SELECT 
         b.id, b.clinic_id, b.title, b.content, b.video_url, b.image_path, b.author_name, b.tags, b.type, b.created_at, b.updated_at,
@@ -1917,6 +2379,13 @@ app.post("/api/signup", async (req, res) => {
       return res.status(400).json({ error: "Eksik bilgi" });
     }
 
+    // Hasta kaydı kuralı: Danışanlar yalnızca bir doktorun/uzmanın alt domaininde kayıt olabilir
+    if (!req.clinic_id || req.clinic_id === 1) {
+      return res.status(400).json({ 
+        error: "Danışan kayıtları yalnızca hizmet alacağınız uzmanın web sitesi üzerinden yapılabilmektedir. Lütfen randevu almak istediğiniz uzmanı seçiniz." 
+      });
+    }
+
     // Mail var mi (Sadece o klinik için kontrol et)
     const userCheck = await db.query("SELECT * FROM users WHERE email=$1 AND clinic_id=$2", [
       email,
@@ -1953,21 +2422,18 @@ app.post("/api/signup", async (req, res) => {
     res.status(500).json({ error: "Sunucu hatasi" });
   }
 });
+
 app.post("/api/login", async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    let query = "SELECT * FROM users WHERE email=$1";
-    let params = [email];
-
-    // Eğer bir alt domain'indeysek (clinic_id 1'den farklıysa), sadece o kliniğe ait kullanıcıları ara.
-    // Ana domain'deyken (clinic_id === 1) tüm kullanıcılara bakıyoruz ki doktorları kendi sitelerine yönlendirebilelim.
-    if (req.clinic_id && req.clinic_id !== 1) {
-      query += " AND clinic_id=$2";
-      params.push(req.clinic_id);
-    }
-
-    const result = await db.query(query, params);
+    // Kullanıcıyı ararken bağlı olduğu kliniğin subdomain ve adını da çekiyoruz
+    const result = await db.query(`
+      SELECT u.*, c.subdomain as clinic_subdomain, c.name as clinic_name, c.specialist_type 
+      FROM users u 
+      LEFT JOIN clinics c ON u.clinic_id = c.id 
+      WHERE u.email = $1
+    `, [email]);
 
     // 1. Kullanıcı bulundu mu?
     if (result.rows.length > 0) {
@@ -1978,31 +2444,51 @@ app.post("/api/login", async (req, res) => {
         return res.status(400).json({ error: "E-posta adresi veya şifre hatalı." });
       }
 
-      // HASTALAR İÇİN KONTROL: Hasta (user) sadece kendi doktorunun sitesinden giriş yapabilir.
-      // Eğer ana siteden girmeye çalışırsa reddediyoruz çünkü hastaların ana sitede işi yok.
-      if (user.role === 'user' && req.clinic_id !== user.clinic_id) {
-        return res.status(403).json({ error: "Lütfen randevu aldığınız doktorun kendi web sitesi üzerinden giriş yapınız." });
+      // HASTALAR İÇİN KONTROL (user.role === 'user'):
+      // Bir hasta üye OLMADIĞI bir doktorun alt domaininden kesinlikle giriş yapamaz!
+      if (user.role === 'user') {
+        if (req.clinic_id && req.clinic_id !== 1 && req.clinic_id !== user.clinic_id) {
+          const specialistLabel = user.specialist_type === 'dietitian' ? 'Diyetisyen' : 'Psikolog / Doktor';
+          return res.status(403).json({ 
+            error: `Bu uzmanın sistemine kayıtlı değilsiniz. Lütfen kayıtlı olduğunuz ${specialistLabel} (${user.clinic_name || 'kendi uzmanınız'}) web sitesi üzerinden veya ana platformdan giriş yapınız.` 
+          });
+        }
       }
 
-      // DOKTORLAR İÇİN KONTROL: Eğer ana domainde giriş yapmaya çalışıyorsa (ve süper admin değilse)
-      // onu kendi subdomainine yönlendirecek bilgiyi de gönderelim.
+      // YÖNLENDİRME (redirectUrl) MANTIĞI:
       let redirectUrl = null;
-      if (req.clinic_id === 1 && user.role === 'admin' && user.clinic_id !== 1) {
-        const clinicRes = await db.query("SELECT subdomain FROM clinics WHERE id = $1", [user.clinic_id]);
-        if (clinicRes.rowCount > 0) {
-          const subdomain = clinicRes.rows[0].subdomain;
-          const host = req.get('host');
-          
-          if (host.includes('localhost')) {
-            redirectUrl = `http://${subdomain}.localhost:3000/admin.html`;
-          } else if (host.includes('.loca.lt')) {
-            redirectUrl = `https://${subdomain}.loca.lt/admin.html`;
-          } else if (host.includes('.serveo.net')) {
-            redirectUrl = `https://${subdomain}.serveo.net/admin.html`;
-          } else {
-            redirectUrl = `https://${subdomain}.fastterapi.com/admin.html`;
-          }
+      const host = req.get('host') || '';
+      const isLocal = host.includes('localhost');
+
+      // DURUM A: Hasta Ana Domainden (req.clinic_id === 1) giriş yaptıysa -> Kendi doktorunun alt domainine yönlendir!
+      if (user.role === 'user' && (req.clinic_id === 1 || !req.clinic_id) && user.clinic_subdomain) {
+        if (isLocal) {
+          redirectUrl = `http://${user.clinic_subdomain}.localhost:3000/profile.html`;
+        } else if (host.includes('.loca.lt')) {
+          redirectUrl = `https://${user.clinic_subdomain}.loca.lt/profile.html`;
+        } else if (host.includes('.serveo.net')) {
+          redirectUrl = `https://${user.clinic_subdomain}.serveo.net/profile.html`;
+        } else {
+          redirectUrl = `https://${user.clinic_subdomain}.fastterapi.com/profile.html`;
         }
+      }
+
+      // DURUM B: Doktor/Diyetisyen Ana Domainden giriş yaptıysa -> Kendi alt domainindeki admin paneline yönlendir!
+      if (user.role === 'admin' && (req.clinic_id === 1 || !req.clinic_id) && user.clinic_subdomain) {
+        if (isLocal) {
+          redirectUrl = `http://${user.clinic_subdomain}.localhost:3000/admin.html`;
+        } else if (host.includes('.loca.lt')) {
+          redirectUrl = `https://${user.clinic_subdomain}.loca.lt/admin.html`;
+        } else if (host.includes('.serveo.net')) {
+          redirectUrl = `https://${user.clinic_subdomain}.serveo.net/admin.html`;
+        } else {
+          redirectUrl = `https://${user.clinic_subdomain}.fastterapi.com/admin.html`;
+        }
+      }
+
+      // DURUM C: Süper Admin
+      if (user.role === 'superadmin') {
+        redirectUrl = 'super-admin.html';
       }
 
       const token = jwt.sign(
@@ -2021,6 +2507,8 @@ app.post("/api/login", async (req, res) => {
         role: user.role,
         name: user.name,
         userId: user.id,
+        clinicId: user.clinic_id,
+        clinicSubdomain: user.clinic_subdomain,
         redirectUrl: redirectUrl
       });
     }
@@ -2076,7 +2564,12 @@ app.post("/api/forgot-password", async (req, res) => {
     console.log(`E-posta gönderimi başlatıldı (Resend HTTP API via Web): ${email}...`);
     
     // E-posta gönderimi (Resend API)
-    const { data, error } = await resend.emails.send({
+    const resendClient = getResend();
+    if (!resendClient) {
+        console.error("Resend istemcisi yüklenemedi.");
+        return res.status(500).json({ error: "E-posta servisi şu an kullanılamıyor." });
+    }
+    const { data, error } = await resendClient.emails.send({
       from: `Fast Terapi <${process.env.EMAIL_USER || 'onboarding@resend.dev'}>`, // Eğer kendi alan adınız yoksa 'onboarding@resend.dev' kullanmalısınız.
       to: email,
       subject: "Şifre Yenileme Talebi - Fast Terapi",
@@ -2249,6 +2742,8 @@ app.post("/api/site-content/settings", authenticateAdmin, upload.single("logo"),
   try {
     // Önce mevcut veriyi kontrol et
     const checkRes = await db.query("SELECT id FROM site_content WHERE clinic_id = $1", [req.clinic_id]);
+    const clinicCheck = await db.query("SELECT specialist_type FROM clinics WHERE id = $1", [req.clinic_id]);
+    const clinicSpecType = clinicCheck.rowCount > 0 && clinicCheck.rows[0].specialist_type ? clinicCheck.rows[0].specialist_type : 'psychologist';
 
     if (checkRes.rowCount === 0) {
       await db.query(
@@ -2258,23 +2753,24 @@ app.post("/api/site-content/settings", authenticateAdmin, upload.single("logo"),
           feature_title1, feature_title2, feature_title3, 
           feature_desc1, feature_desc2, feature_desc3, 
           feature1, feature2, feature3, feature4,
-          contact_address, contact_phone, contact_email, working_hours
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+          contact_address, contact_phone, contact_email, working_hours, specialist_type
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
         [
           req.clinic_id, whatsapp_number || null, site_title || null, logo_url || null, 
           'Hakkımızda', '', '',
           '', '', '', 
           '', '', '', 
           '', '', '', '',
-          contact_address || null, contact_phone || null, contact_email || null, working_hours || null
+          contact_address || null, contact_phone || null, contact_email || null, working_hours || null,
+          clinicSpecType
         ]
       );
     } else {
-      let query = "UPDATE site_content SET whatsapp_number = $1, site_title = $2, contact_address = $4, contact_phone = $5, contact_email = $6, working_hours = $7";
-      let params = [whatsapp_number || null, site_title || null, req.clinic_id, contact_address || null, contact_phone || null, contact_email || null, working_hours || null];
+      let query = "UPDATE site_content SET whatsapp_number = $1, site_title = $2, contact_address = $4, contact_phone = $5, contact_email = $6, working_hours = $7, specialist_type = $8";
+      let params = [whatsapp_number || null, site_title || null, req.clinic_id, contact_address || null, contact_phone || null, contact_email || null, working_hours || null, clinicSpecType];
 
       if (logo_url) {
-        query += ", site_logo_url = $8";
+        query += ", site_logo_url = $9";
         params.push(logo_url);
       }
 
@@ -2312,7 +2808,9 @@ app.get("/api/doctors", async (req, res) => {
       `, [req.clinic_id]);
     } else {
       result = await db.query(`
-        SELECT d.*, c.subdomain, sc.about_image as image_path, sc.about_text,
+        SELECT d.*, c.subdomain, 
+               COALESCE(NULLIF(d.image_path, ''), NULLIF(sc.about_image, ''), CASE WHEN d.specialist_type = 'dietitian' THEN './assets/images/dietitian-hero-banner.jpg' ELSE './assets/images/hero-banner.png' END) as image_path,
+               sc.about_text,
                COALESCE(rev.avg_rating, 0)::float as avg_rating,
                COALESCE(rev.reviews_count, 0)::int as reviews_count
         FROM doctors d

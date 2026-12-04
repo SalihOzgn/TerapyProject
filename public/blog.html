@@ -6,6 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Blog & Videolar | Fast Terapi</title>
+  <script>
+    (function() {
+      var h = window.location.hostname;
+      var isSub = false;
+      if (h.includes('.localhost') && h !== 'localhost') isSub = true;
+      else if (h.split('.').length >= 3 && h.split('.')[0] !== 'www') isSub = true;
+      if (new URLSearchParams(window.location.search).get('test_subdomain')) isSub = true;
+      if (!isSub) {
+        window.location.replace("index.html");
+      }
+    })();
+  </script>
   <meta name="title" content="Fast Terapi - Blog & Videolar">
   <meta name="description" content="Uzman psikologlarımızdan bilgilendirici videolar, ruh sağlığı rehberleri ve psikoterapi makaleleri.">
 
@@ -31,74 +43,6 @@
     /* Header Sabitleme ve Arka Plan */
     .header {
       background-color: var(--ming) !important;
-      position: fixed !important;
-      top: 0;
-      left: 0;
-      width: 100%;
-      z-index: 100;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
-    }
-
-    @media (min-width: 1200px) {
-      .container {
-        max-width: 1450px !important;
-      }
-      .header .logo img {
-        height: 85px !important;
-      }
-      .navbar-list {
-        gap: 20px !important;
-      }
-      .navbar-link {
-        font-size: 1.8rem !important;
-        padding-inline: 18px !important;
-        white-space: nowrap !important;
-        font-weight: 600 !important;
-      }
-      .navbar-item .btn {
-        padding: 10px 20px !important;
-      }
-    }
-
-    @media (min-width: 992px) {
-      .nav-open-btn, .nav-toggle-btn {
-        display: none !important;
-      }
-    }
-
-    .lang-switcher {
-      margin-left: 10px;
-      display: flex;
-      align-items: center;
-    }
-    .lang-toggle-btn {
-      background: var(--verdigris);
-      color: white;
-      border: none;
-      padding: 4px 10px;
-      border-radius: 20px;
-      cursor: pointer;
-      font-weight: 500;
-      font-size: 1.1rem;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      transition: all 0.2s ease;
-    }
-    .lang-toggle-btn:hover {
-      background: var(--midnight-green);
-    }
-    .lang-toggle-btn ion-icon {
-      font-size: 1.4rem;
-    }
-    
-    @media (min-width: 1200px) {
-      .auth-item {
-        margin-left: 10px;
-      }
-      .auth-item:first-of-type {
-        margin-left: auto;
-      }
     }
 
     /* Hero Alanı (Header Çakışmasını Önleyen Padding) */
@@ -405,18 +349,18 @@
               <a href="service.html" class="navbar-link title-md" data-i18n="nav_services">Hizmetler</a>
             </li>
 
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-doctors">
               <a href="doctors.html" class="navbar-link title-md" data-i18n="nav_doctors">Doktorlar</a>
             </li>
 
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-blog">
               <a href="blog.html" class="navbar-link title-md active" style="color: var(--verdigris); font-weight: 700;">Blog & Videolar</a>
             </li>
 
             <li class="navbar-item">
               <a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a>
             </li>
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-appointment">
               <a
                 href="appointment.html"
                 class="navbar-link title-md"
@@ -553,14 +497,6 @@
     </div>
   </footer>
 
-  <!-- SCRIPT INITIALIZATION -->
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      if (typeof initAuthUI === 'function') {
-        initAuthUI();
-      }
-    });
-  </script>
 
   <!-- IONICONS & JS -->
   <script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>

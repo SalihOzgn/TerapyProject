@@ -86,6 +86,9 @@ window.navigateToSection = function(sectionId) {
     loadReviewsData();
   } else if (sectionId === "blogs") {
     loadAdminBlogs();
+  } else if (sectionId === "dietitian-tools") {
+    loadDietitianMeasurements();
+    loadDietitianPatients();
   }
 };
 
@@ -113,6 +116,9 @@ document.addEventListener("DOMContentLoaded", () => {
         loadReviewsData();
       } else if (targetSectionId === "blogs") {
         loadAdminBlogs();
+      } else if (targetSectionId === "dietitian-tools") {
+        loadDietitianMeasurements();
+        loadDietitianPatients();
       }
 
       // Mobil cihazda menüden bir linke tıklayınca menüyü kapat
@@ -126,6 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // 2. İlk Yükleme
+  checkSpecialistProfile();
   loadSiteContent();
   loadServiceSelect();
   loadAppointments();
@@ -731,8 +738,11 @@ function renderAppointmentsTable(apps) {  const tbody = document.getElementById(
             <a href="tel:${app.patient_phone}" style="color: inherit; text-decoration: none;"><ion-icon name="call-outline" style="vertical-align: middle;"></ion-icon> ${app.patient_phone}</a>
         </div>
       </td>
-      <td style="padding: 15px; font-size: 1.4rem; font-weight: 600; color: var(--verdigris);">${app.price ? `${parseFloat(app.price).toFixed(2)} ₺` : '-'}</td>
-      <td style="padding: 15px; font-size: 1.4rem; color: #444;">${app.service_name || '-'}</td>
+      <td style="padding: 15px; font-size: 1.4rem; font-weight: 600; color: var(--verdigris);">${app.price && parseFloat(app.price) > 0 ? `${parseFloat(app.price).toFixed(2)} ₺` : (app.is_preliminary ? '<span style="color:#10b981;">Ücretsiz</span>' : '-')}</td>
+      <td style="padding: 15px; font-size: 1.4rem; color: #444;">
+        ${app.service_name || '-'}
+        ${app.is_preliminary ? '<span style="background: #e0f2fe; color: #0284c7; padding: 2px 8px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; margin-left: 6px; display: inline-block;">Ön Görüşme (20 Dk)</span>' : ''}
+      </td>
       <td style="padding: 15px; font-size: 1.4rem; color: #444;">${app.doctor_name || '-'}</td>
       <td style="padding: 15px; text-align: center;">
         <span style="padding: 6px 12px; border-radius: 20px; font-size: 1.2rem; font-weight: 500; background: ${statusBg}; color: ${statusColor}; border: 1px solid rgba(0,0,0,0.05);">
@@ -1400,4 +1410,558 @@ window.deleteAdminBlog = async function(id) {
       Swal.fire("Hata", "Sunucu hatası oluştu.", "error");
     }
   }
+};
+
+// ==========================================
+// DİYETİSYEN VE BESLENME YÖNETİM MODÜLÜ
+// ==========================================
+
+window.checkSpecialistProfile = async function() {
+  try {
+    const res = await authFetch("/api/user/me");
+    if (!res.ok) return;
+    const user = await res.json();
+
+    const isDietitian = user.specialist_type === 'dietitian' || 
+      (user.doctor_title && user.doctor_title.toLowerCase().includes('diyetisyen')) ||
+      (user.name && user.name.toLowerCase().includes('dyt'));
+
+    if (isDietitian) {
+      document.body.classList.add('dietitian-theme');
+
+      const navDiet = document.getElementById('nav-dietitian-tools');
+      if (navDiet) navDiet.style.display = 'block';
+
+      const titleEl = document.getElementById('adminPanelTitle');
+      if (titleEl) titleEl.textContent = "🥗 Diyetisyen Yönetim Paneli";
+
+      const badgeEl = document.getElementById('specialistBadge');
+      if (badgeEl) {
+        badgeEl.style.display = 'inline-block';
+        badgeEl.style.background = '#10b981';
+        badgeEl.style.color = '#fff';
+        badgeEl.textContent = '🥗 Uzman Diyetisyen';
+      }
+
+      // Varsayılan hesaplamayı çalıştır
+      calculateDietMetrics();
+      loadDietitianPatients();
+    }
+  } catch (err) {
+    console.error("Specialist profile check error:", err);
+  }
+};
+
+window.dietitianClinicPatients = [];
+
+window.loadDietitianPatients = async function() {
+  try {
+    const res = await authFetch('/api/dietitian/patients');
+    if (!res.ok) return;
+    const patients = await res.json();
+    window.dietitianClinicPatients = patients || [];
+
+    const planSelect = document.getElementById('planUserSelect');
+    if (planSelect) {
+      const currentVal = planSelect.value;
+      planSelect.innerHTML = `
+        <option value="">-- Kliniğinize Kayıtlı Danışan Seçin (Otomatik Eşleştir) --</option>
+        ${patients.map(p => `
+          <option value="${p.id}" data-name="${(p.name || '') + ' ' + (p.surname || '')}" data-phone="${p.phone || ''}" data-email="${p.email || ''}">
+            👤 ${p.name || ''} ${p.surname || ''} (${p.email}) ${p.phone ? '- ' + p.phone : ''}
+          </option>
+        `).join('')}
+        <option value="manual">➕ Kayıtsız Danışan (Manuel Giriş)</option>
+      `;
+      if (currentVal) planSelect.value = currentVal;
+    }
+  } catch (err) {
+    console.error("Load dietitian patients error:", err);
+  }
+};
+
+window.onPlanPatientSelected = function() {
+  const planSelect = document.getElementById('planUserSelect');
+  const userIdInput = document.getElementById('planUserId');
+  const nameInput = document.getElementById('planPatientName');
+  const phoneInput = document.getElementById('planPatientPhone');
+  const emailInput = document.getElementById('planPatientEmail');
+  const syncBadge = document.getElementById('planPortalSyncBadge');
+  const syncEmail = document.getElementById('syncUserEmail');
+
+  if (!planSelect) return;
+  const val = planSelect.value;
+
+  if (val && val !== 'manual') {
+    const opt = planSelect.options[planSelect.selectedIndex];
+    const patient = window.dietitianClinicPatients.find(p => p.id == val);
+    
+    if (userIdInput) userIdInput.value = val;
+    if (nameInput) nameInput.value = `${patient?.name || ''} ${patient?.surname || ''}`.trim() || opt.getAttribute('data-name') || '';
+    if (phoneInput) phoneInput.value = patient?.phone || opt.getAttribute('data-phone') || '';
+    if (emailInput) emailInput.value = patient?.email || opt.getAttribute('data-email') || '';
+
+    if (syncBadge && syncEmail) {
+      syncEmail.textContent = emailInput.value;
+      syncBadge.style.display = 'block';
+    }
+  } else {
+    if (userIdInput) userIdInput.value = '';
+    if (syncBadge) syncBadge.style.display = 'none';
+  }
+};
+
+window.switchDietTab = function(tab) {
+  const tabs = ['calc', 'plan', 'history'];
+  tabs.forEach(t => {
+    const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+    const content = document.getElementById('diet-sub-' + t);
+    if (btn) btn.classList.toggle('active', t === tab);
+    if (content) content.style.display = t === tab ? 'block' : 'none';
+  });
+
+  if (tab === 'plan') {
+    loadDietitianPatients();
+  } else if (tab === 'history') {
+    loadDietitianMeasurements();
+  }
+};
+
+window.calculateDietMetrics = function() {
+  const gender = document.getElementById('calcGender')?.value || 'female';
+  const age = parseFloat(document.getElementById('calcAge')?.value) || 28;
+  const height = parseFloat(document.getElementById('calcHeight')?.value) || 168;
+  const weight = parseFloat(document.getElementById('calcWeight')?.value) || 68.5;
+  const activity = parseFloat(document.getElementById('calcActivity')?.value) || 1.375;
+  const goal = document.getElementById('calcGoal')?.value || 'lose';
+
+  if (!height || !weight || height <= 0 || weight <= 0) return;
+
+  // 1. VKİ Hesaplama (BMI = kg / m²)
+  const heightM = height / 100;
+  const bmi = (weight / (heightM * heightM)).toFixed(1);
+  const bmiValEl = document.getElementById('resBmiValue');
+  const bmiBadgeEl = document.getElementById('resBmiBadge');
+
+  if (bmiValEl) bmiValEl.textContent = bmi;
+
+  if (bmiBadgeEl) {
+    if (bmi < 18.5) {
+      bmiBadgeEl.textContent = "Zayıf (<18.5)";
+      bmiBadgeEl.style.background = "#eff6ff";
+      bmiBadgeEl.style.color = "#1d4ed8";
+    } else if (bmi < 25) {
+      bmiBadgeEl.textContent = "İdeal / Normal (18.5 - 24.9)";
+      bmiBadgeEl.style.background = "#dcfce7";
+      bmiBadgeEl.style.color = "#15803d";
+    } else if (bmi < 30) {
+      bmiBadgeEl.textContent = "Fazla Kilolu (25 - 29.9)";
+      bmiBadgeEl.style.background = "#fef9c3";
+      bmiBadgeEl.style.color = "#854d0e";
+    } else {
+      bmiBadgeEl.textContent = "Obezite (30+)";
+      bmiBadgeEl.style.background = "#fee2e2";
+      bmiBadgeEl.style.color = "#b91c1c";
+    }
+  }
+
+  // İdeal Kilo Aralığı (18.5 - 24.9)
+  const minIdeal = (18.5 * heightM * heightM).toFixed(1);
+  const maxIdeal = (24.9 * heightM * heightM).toFixed(1);
+  const idealEl = document.getElementById('resIdealWeight');
+  if (idealEl) idealEl.textContent = `${minIdeal} kg - ${maxIdeal} kg`;
+
+  // 2. BMR (Harris-Benedict Formülü)
+  let bmr = 0;
+  if (gender === 'male') {
+    bmr = 88.362 + (13.397 * weight) + (4.799 * height) - (5.677 * age);
+  } else {
+    bmr = 447.593 + (9.247 * weight) + (3.098 * height) - (4.330 * age);
+  }
+  bmr = Math.round(bmr);
+  const bmrEl = document.getElementById('resBmr');
+  if (bmrEl) bmrEl.textContent = bmr.toLocaleString('tr-TR');
+
+  // 3. Günlük Hedef Kalori (TDEE - Hedef Ayarlaması)
+  const tdee = Math.round(bmr * activity);
+  let targetCal = tdee;
+  if (goal === 'lose_fast') targetCal = tdee - 650;
+  else if (goal === 'lose') targetCal = tdee - 400;
+  else if (goal === 'gain') targetCal = tdee + 400;
+
+  // Minimum güvenli kalori sınırı
+  if (gender === 'female' && targetCal < 1200) targetCal = 1200;
+  if (gender === 'male' && targetCal < 1500) targetCal = 1500;
+
+  const targetCalEl = document.getElementById('resTargetCal');
+  if (targetCalEl) targetCalEl.textContent = targetCal.toLocaleString('tr-TR');
+
+  // 4. Makro Dağılımı (%45 Karb, %25 Protein, %30 Yağ)
+  const carbCal = targetCal * 0.45;
+  const protCal = targetCal * 0.25;
+  const fatCal = targetCal * 0.30;
+
+  const carbG = Math.round(carbCal / 4);
+  const protG = Math.round(protCal / 4);
+  const fatG = Math.round(fatCal / 9);
+
+  const carbEl = document.getElementById('resMacroCarb');
+  const protEl = document.getElementById('resMacroProt');
+  const fatEl = document.getElementById('resMacroFat');
+
+  if (carbEl) carbEl.textContent = carbG + 'g';
+  if (protEl) protEl.textContent = protG + 'g';
+  if (fatEl) fatEl.textContent = fatG + 'g';
+};
+
+window.transferCalcToPlan = function() {
+  const weight = document.getElementById('calcWeight')?.value;
+  const height = document.getElementById('calcHeight')?.value;
+  const targetCal = document.getElementById('resTargetCal')?.textContent;
+  const bmi = document.getElementById('resBmiValue')?.textContent;
+
+  const planTitle = document.getElementById('planTitle');
+  if (planTitle && targetCal) {
+    planTitle.value = `${targetCal} kcal Kişiye Özel Beslenme ve Diyet Programı`;
+  }
+
+  const planTargetCal = document.getElementById('planTargetCal');
+  if (planTargetCal && targetCal) {
+    const rawCal = parseInt(targetCal.replace(/\./g, '').replace(/,/g, ''));
+    if (!isNaN(rawCal)) planTargetCal.value = rawCal;
+  }
+
+  const mealNotes = document.getElementById('mealNotes');
+  if (mealNotes) {
+    mealNotes.value = `Danışan Ölçümleri: Boy: ${height} cm | Kilo: ${weight} kg | VKİ: ${bmi} | Hedef: ${targetCal} kcal/gün.\n` + mealNotes.value;
+  }
+
+  switchDietTab('plan');
+  Swal.fire({
+    icon: 'success',
+    title: 'Aktarıldı!',
+    text: 'Hesaplanan ölçümler ve kalori hedefi diyet planı formuna eklendi.',
+    timer: 1800,
+    showConfirmButton: false
+  });
+};
+
+window.saveDietPlanToDb = async function() {
+  const user_id = document.getElementById('planUserId')?.value || null;
+  const patient_name = document.getElementById('planPatientName')?.value?.trim();
+  const patient_phone = document.getElementById('planPatientPhone')?.value?.trim();
+  const patient_email = document.getElementById('planPatientEmail')?.value?.trim();
+  const planTitle = document.getElementById('planTitle')?.value?.trim() || 'Kişiye Özel Beslenme Programı';
+  const water = document.getElementById('planWater')?.value?.trim() || '2.5 - 3.0 Litre';
+  const planDate = document.getElementById('planDate')?.value || null;
+
+  const weight = parseFloat(document.getElementById('calcWeight')?.value) || null;
+  const height = parseFloat(document.getElementById('calcHeight')?.value) || null;
+  const bmi = parseFloat(document.getElementById('resBmiValue')?.textContent) || null;
+  
+  const customCal = document.getElementById('planTargetCal')?.value;
+  const calcCalRaw = document.getElementById('resTargetCal')?.textContent?.replace(/\./g, '')?.replace(/,/g, '');
+  const target_calories = parseInt(customCal) || parseInt(calcCalRaw) || null;
+
+  if (!patient_name && !user_id) {
+    Swal.fire('Eksik Bilgi', 'Lütfen kliniğe kayıtlı bir danışan seçin veya danışanın adını soyadını girin.', 'warning');
+    return;
+  }
+
+  const breakfast = document.getElementById('mealBreakfast')?.value?.trim();
+  const snack1 = document.getElementById('mealSnack1')?.value?.trim();
+  const lunch = document.getElementById('mealLunch')?.value?.trim();
+  const snack2 = document.getElementById('mealSnack2')?.value?.trim();
+  const dinner = document.getElementById('mealDinner')?.value?.trim();
+  const night = document.getElementById('mealNight')?.value?.trim();
+  const notes = document.getElementById('mealNotes')?.value?.trim();
+
+  // Diyet planını derle
+  const fullDietNotes = JSON.stringify({
+    title: planTitle,
+    water: water,
+    breakfast: breakfast,
+    snack1: snack1,
+    lunch: lunch,
+    snack2: snack2,
+    dinner: dinner,
+    night: night,
+    notes: notes
+  });
+
+  try {
+    const res = await authFetch('/api/dietitian/measurements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: user_id ? parseInt(user_id) : null,
+        patient_name,
+        patient_email,
+        patient_phone,
+        measurement_date: planDate,
+        title: planTitle,
+        water_target: water,
+        weight,
+        height,
+        bmi,
+        target_calories,
+        diet_notes: fullDietNotes
+      })
+    });
+
+    const data = await res.json();
+    if (res.ok) {
+      const isPortalLinked = !!user_id || !!patient_email;
+      let infoMsg = 'Diyet programı ve ölçüm kaydı başarıyla kaydedildi.';
+      if (isPortalLinked) {
+        infoMsg += '<br><br><span style="color: #059669; font-weight: 600;">✓ Danışan kendi hesabına giriş yaptığında profilinde bu listeyi canlı olarak görüntüleyebilecektir.</span>';
+      }
+
+      await Swal.fire({
+        icon: 'success',
+        title: 'Başarıyla Yayınlandı!',
+        html: infoMsg,
+        confirmButtonText: 'Listeye Git',
+        confirmButtonColor: '#10b981'
+      });
+      switchDietTab('history');
+    } else {
+      Swal.fire('Hata', data.error || 'Kayıt başarısız.', 'error');
+    }
+  } catch (err) {
+    console.error("Save diet plan error:", err);
+    Swal.fire('Hata', 'Sunucuya bağlanılamadı.', 'error');
+  }
+};
+
+window.loadDietitianMeasurements = async function() {
+  const tbody = document.getElementById('diet-measurements-table-body');
+  if (!tbody) return;
+
+  try {
+    const res = await authFetch('/api/dietitian/measurements');
+    const data = await res.json();
+
+    if (!Array.isArray(data) || data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 30px; color: #94a3b8;">Henüz kaydedilmiş bir danışan ölçümü veya diyet planı bulunmuyor.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = data.map(item => {
+      const dateStr = item.measurement_date ? new Date(item.measurement_date).toLocaleDateString('tr-TR') : '-';
+      let titlePreview = item.title || "Beslenme Planı";
+      try {
+        if (item.diet_notes && item.diet_notes.startsWith('{')) {
+          const parsed = JSON.parse(item.diet_notes);
+          if (parsed.title) titlePreview = parsed.title;
+        } else if (item.diet_notes) {
+          titlePreview = item.diet_notes.slice(0, 40) + '...';
+        }
+      } catch(e) {}
+
+      const isLinked = item.user_id || item.linked_user_name || item.linked_user_email;
+      const portalBadge = isLinked
+        ? `<span style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 4px 9px; border-radius: 12px; font-weight: 600; font-size: 1.15rem; display: inline-flex; align-items: center; gap: 4px;"><ion-icon name="checkmark-circle"></ion-icon> Portala Yayında</span>`
+        : `<span style="background: #f1f5f9; color: #64748b; padding: 4px 9px; border-radius: 12px; font-size: 1.15rem;">Manuel Kayıt</span>`;
+
+      const safePhone = (item.patient_phone || '').replace(/\D/g, '');
+      const shareWaBtn = safePhone ? `
+        <button onclick="shareDietPlanWhatsApp('${item.patient_name}', '${safePhone}', '${encodeURIComponent(titlePreview)}')" class="btn-save" style="background: #25d366; padding: 6px 10px; font-size: 1.2rem;" title="Danışana WhatsApp ile Bildir">
+          <ion-icon name="logo-whatsapp"></ion-icon>
+        </button>
+      ` : '';
+
+      return `
+        <tr style="border-bottom: 1px solid #f1f5f9;">
+          <td style="padding: 12px 10px; font-weight: 500; color: #334155;">${dateStr}</td>
+          <td style="padding: 12px 10px;">
+            <div style="font-weight: 600; color: #1e293b;">${item.patient_name}</div>
+            <div style="font-size: 1.2rem; color: #64748b;">${item.patient_phone || item.patient_email || '-'}</div>
+          </td>
+          <td style="padding: 12px 10px;">
+            ${portalBadge}
+          </td>
+          <td style="padding: 12px 10px; font-weight: 600; color: #065f46;">
+            ${item.weight ? item.weight + ' kg' : '-'} / ${item.height ? item.height + ' cm' : '-'}
+          </td>
+          <td style="padding: 12px 10px;">
+            <span style="background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 10px; font-weight: 700; font-size: 1.2rem;">
+              ${item.bmi || '-'}
+            </span>
+          </td>
+          <td style="padding: 12px 10px; font-weight: 600; color: #10b981;">
+            ${item.target_calories ? item.target_calories + ' kcal' : '-'}
+          </td>
+          <td style="padding: 12px 10px; color: #475569; max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${titlePreview}">
+            ${titlePreview}
+          </td>
+          <td style="padding: 12px 10px; text-align: center;">
+            <div style="display: flex; gap: 6px; justify-content: center; align-items: center;">
+              <button onclick="viewDietPlanDetail(${item.id})" class="btn-save" style="background: #0ea5e9; padding: 6px 10px; font-size: 1.2rem;" title="Detay / Planı Gör">
+                <ion-icon name="eye-outline"></ion-icon>
+              </button>
+              ${shareWaBtn}
+              <button onclick="deleteDietMeasurement(${item.id})" class="btn-save" style="background: #ef4444; padding: 6px 10px; font-size: 1.2rem;" title="Sil">
+                <ion-icon name="trash-outline"></ion-icon>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.error("Load measurements error:", err);
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; color: #ef4444;">Veriler yüklenirken hata oluştu.</td></tr>';
+  }
+};
+
+window.shareDietPlanWhatsApp = function(name, phone, titleEncoded) {
+  const title = decodeURIComponent(titleEncoded);
+  const text = encodeURIComponent(`Merhaba ${name}, diyetisyeniniz tarafından "${title}" beslenme programınız hazırlandı ve hasta portalınızda yayınlandı! Hesabınıza giriş yaparak Profilim sayfasından listenizi inceleyebilirsiniz.`);
+  let cleanPhone = phone;
+  if (!cleanPhone.startsWith('90') && cleanPhone.startsWith('0')) {
+    cleanPhone = '9' + cleanPhone;
+  } else if (!cleanPhone.startsWith('90') && !cleanPhone.startsWith('+')) {
+    cleanPhone = '90' + cleanPhone;
+  }
+  window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
+};
+
+
+window.deleteDietMeasurement = async function(id) {
+  const result = await Swal.fire({
+    title: 'Silmek istediğinize emin misiniz?',
+    text: 'Bu danışan ölçüm ve diyet kaydı kalıcı olarak silinecektir.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Evet, Sil',
+    cancelButtonText: 'İptal',
+    confirmButtonColor: '#ef4444'
+  });
+
+  if (result.isConfirmed) {
+    try {
+      const res = await authFetch(`/api/dietitian/measurements/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        Swal.fire('Silindi', 'Kayıt başarıyla silindi.', 'success');
+        loadDietitianMeasurements();
+      } else {
+        Swal.fire('Hata', 'Kayıt silinemedi.', 'error');
+      }
+    } catch (err) {
+      Swal.fire('Hata', 'Bağlantı hatası.', 'error');
+    }
+  }
+};
+
+window.viewDietPlanDetail = async function(id) {
+  try {
+    const res = await authFetch('/api/dietitian/measurements');
+    const list = await res.json();
+    const item = list.find(x => x.id === id);
+    if (!item) return;
+
+    let p = {};
+    try {
+      p = JSON.parse(item.diet_notes);
+    } catch(e) {
+      p = { title: "Beslenme Notu", notes: item.diet_notes };
+    }
+
+    const htmlContent = `
+      <div style="text-align: left; font-size: 1.3rem; max-height: 65vh; overflow-y: auto; padding: 10px;">
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px; border-radius: 8px; margin-bottom: 15px;">
+          <h4 style="color: #065f46; margin-bottom: 6px; font-size: 1.5rem;">${p.title || 'Diyet Programı'}</h4>
+          <div><strong>Danışan:</strong> ${item.patient_name} (${item.patient_phone || '-'})</div>
+          <div><strong>Kilo/Boy:</strong> ${item.weight || '-'} kg / ${item.height || '-'} cm | <strong>VKİ:</strong> ${item.bmi || '-'}</div>
+          <div><strong>Günlük Hedef:</strong> ${item.target_calories ? item.target_calories + ' kcal' : '-'} | <strong>Su:</strong> ${p.water || '-'}</div>
+        </div>
+
+        ${p.breakfast ? `<div style="margin-bottom: 10px;"><strong>🍳 Kahvaltı:</strong><div style="background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 3px;">${p.breakfast}</div></div>` : ''}
+        ${p.snack1 ? `<div style="margin-bottom: 10px;"><strong>☕ 1. Ara Öğün:</strong><div style="background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 3px;">${p.snack1}</div></div>` : ''}
+        ${p.lunch ? `<div style="margin-bottom: 10px;"><strong>🥗 Öğle Yemeği:</strong><div style="background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 3px;">${p.lunch}</div></div>` : ''}
+        ${p.snack2 ? `<div style="margin-bottom: 10px;"><strong>🍏 2. Ara Öğün:</strong><div style="background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 3px;">${p.snack2}</div></div>` : ''}
+        ${p.dinner ? `<div style="margin-bottom: 10px;"><strong>🍲 Akşam Yemeği:</strong><div style="background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 3px;">${p.dinner}</div></div>` : ''}
+        ${p.night ? `<div style="margin-bottom: 10px;"><strong>🌙 Gece:</strong><div style="background: #f8fafc; padding: 8px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 3px;">${p.night}</div></div>` : ''}
+        ${p.notes ? `<div style="margin-bottom: 10px;"><strong>⚠️ Özel Notlar:</strong><div style="background: #fffbeb; padding: 8px; border-radius: 6px; border: 1px solid #fef3c7; color: #92400e; margin-top: 3px;">${p.notes}</div></div>` : ''}
+      </div>
+    `;
+
+    Swal.fire({
+      title: item.patient_name + ' - Diyet Listesi',
+      html: htmlContent,
+      width: '650px',
+      confirmButtonText: 'Kapat',
+      confirmButtonColor: '#10b981'
+    });
+  } catch(err) {
+    console.error(err);
+  }
+};
+
+window.printDietPlan = function() {
+  const patient = document.getElementById('planPatientName')?.value || 'Danışan';
+  const title = document.getElementById('planTitle')?.value || 'Diyet Programı';
+  const water = document.getElementById('planWater')?.value || '2.5 Litre';
+  const breakfast = document.getElementById('mealBreakfast')?.value || '';
+  const snack1 = document.getElementById('mealSnack1')?.value || '';
+  const lunch = document.getElementById('mealLunch')?.value || '';
+  const snack2 = document.getElementById('mealSnack2')?.value || '';
+  const dinner = document.getElementById('mealDinner')?.value || '';
+  const night = document.getElementById('mealNight')?.value || '';
+  const notes = document.getElementById('mealNotes')?.value || '';
+
+  const printWindow = window.open('', '_blank', 'width=800,height=900');
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="tr">
+    <head>
+      <meta charset="UTF-8">
+      <title>${title} - ${patient}</title>
+      <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; color: #1e293b; line-height: 1.5; }
+        .header { border-bottom: 3px solid #10b981; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { margin: 0; color: #065f46; font-size: 24px; }
+        .patient-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px 18px; border-radius: 8px; margin-bottom: 25px; }
+        .meal-row { margin-bottom: 16px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 6px; background: #fafafa; }
+        .meal-title { font-weight: bold; color: #065f46; margin-bottom: 4px; font-size: 15px; }
+        .notes-box { background: #fffbeb; border: 1px solid #fde68a; padding: 12px; border-radius: 6px; margin-top: 20px; }
+        .footer { margin-top: 40px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 15px; }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <div>
+          <h1>🥗 ${title}</h1>
+          <div style="font-size: 13px; color: #64748b;">Beslenme ve Diyet Danışmanlığı</div>
+        </div>
+        <div style="text-align: right; font-size: 13px;">
+          <div>Tarih: ${new Date().toLocaleDateString('tr-TR')}</div>
+          <div style="color: #10b981; font-weight: bold;">Hedef Su: ${water}</div>
+        </div>
+      </div>
+
+      <div class="patient-box">
+        <strong>Danışan Adı Soyadı:</strong> ${patient}
+      </div>
+
+      ${breakfast ? `<div class="meal-row"><div class="meal-title">🍳 Kahvaltı (08:00 - 09:30)</div><div>${breakfast}</div></div>` : ''}
+      ${snack1 ? `<div class="meal-row"><div class="meal-title">☕ 1. Ara Öğün / Kuşluk (11:00)</div><div>${snack1}</div></div>` : ''}
+      ${lunch ? `<div class="meal-row"><div class="meal-title">🥗 Öğle Yemeği (12:30 - 14:00)</div><div>${lunch}</div></div>` : ''}
+      ${snack2 ? `<div class="meal-row"><div class="meal-title">🍏 2. Ara Öğün / İkindi (16:30)</div><div>${snack2}</div></div>` : ''}
+      ${dinner ? `<div class="meal-row"><div class="meal-title">🍲 Akşam Yemeği (19:00 - 20:00)</div><div>${dinner}</div></div>` : ''}
+      ${night ? `<div class="meal-row"><div class="meal-title">🌙 Gece / Yatmadan Önce</div><div>${night}</div></div>` : ''}
+
+      ${notes ? `<div class="notes-box"><strong style="color: #92400e;">⚠️ Özel Tavsiyeler & Notlar:</strong><div style="margin-top: 5px;">${notes}</div></div>` : ''}
+
+      <div class="footer">
+        Sağlıklı ve sürdürülebilir beslenme yolculuğunuzda başarılar dileriz.
+      </div>
+      <script>
+        window.onload = function() { window.print(); }
+      </script>
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
 };

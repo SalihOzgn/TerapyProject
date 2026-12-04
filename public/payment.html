@@ -132,24 +132,45 @@
 
             // Özeti Göster
             const summaryDiv = document.getElementById('summary');
-            if (!appointmentData.service_price) {
+            const isPrelim = Boolean(appointmentData.is_preliminary);
+            const price = (appointmentData.service_price !== undefined && appointmentData.service_price !== null) 
+                ? parseFloat(appointmentData.service_price) 
+                : 0;
+
+            if (isNaN(price)) {
                 summaryDiv.innerHTML = `<p>Fiyat bilgisi bulunamadı.</p>`;
                 document.getElementById('completePayment').disabled = true;
                 return;
             }
+
+            const payBtn = document.getElementById('completePayment');
+            if (isPrelim || price === 0) {
+                payBtn.textContent = "Ön Görüşme Randevusunu Onayla (Ücretsiz)";
+                payBtn.style.backgroundColor = "#10b981";
+            }
+
             summaryDiv.innerHTML = `
                 <div class="summary-item"><span class="summary-label">Ad Soyad:</span> ${appointmentData.patientName}</div>
                 <div class="summary-item"><span class="summary-label">Hizmet:</span> ${appointmentData.service_name || '-'}</div>
-                <div class="summary-item"><span class="summary-label">Terapist:</span> ${appointmentData.doctor_name || '-'}</div>
+                <div class="summary-item"><span class="summary-label">Süre:</span> ${isPrelim ? '20 Dakika (Ön Görüşme)' : (appointmentData.duration ? appointmentData.duration + ' Dakika' : '60 Dakika')}</div>
+                <div class="summary-item"><span class="summary-label">Uzman:</span> ${appointmentData.doctor_name || '-'}</div>
                 <div class="summary-item"><span class="summary-label">Tarih:</span> ${new Date(appointmentData.selectedDateTime).toLocaleString('tr-TR')}</div>
                 <div class="summary-item" style="border:none; margin-top:15px; font-size:1.8rem;">
-                    <span class="summary-label">Ödenecek Tutar:</span> <span style="color:var(--verdigris); font-weight:bold;">${parseFloat(appointmentData.service_price).toFixed(2)} TL</span>
+                    <span class="summary-label">Ödenecek Tutar:</span> 
+                    <span style="color:${isPrelim || price === 0 ? '#10b981' : 'var(--verdigris)'}; font-weight:bold;">
+                        ${isPrelim || price === 0 ? 'Ücretsiz (0.00 TL)' : price.toFixed(2) + ' TL'}
+                    </span>
                 </div>
+                ${isPrelim ? `
+                    <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:10px 14px; margin-top:12px; font-size:1.3rem; color:#065f46; text-align:left;">
+                        <i class="fas fa-gift"></i> <strong>İlk Seans Ön Görüşmesi:</strong> Kliniğimizle ilk defa görüşecek danışanlarımıza özel 20 dakikalık tanışma seansı ücretsizdir.
+                    </div>
+                ` : ''}
             `;
 
             document.getElementById('completePayment').addEventListener('click', async () => {
                 Swal.fire({
-                    title: 'Ödeme İşleniyor...',
+                    title: isPrelim || price === 0 ? 'Randevu Kaydediliyor...' : 'Ödeme İşleniyor...',
                     allowOutsideClick: false,
                     didOpen: () => { Swal.showLoading(); }
                 });
@@ -162,9 +183,11 @@
                         patientPhone: appointmentData.patientPhone || appointmentData.patient_phone,
                         patientEmail: appointmentData.patientEmail || appointmentData.patient_email || '',
                         service: appointmentData.service || appointmentData.service_id,
-                        service_price: appointmentData.service_price || null,
+                        service_price: price,
                         therapist: appointmentData.therapist || appointmentData.doctor_id,
-                        selectedDateTime: appointmentData.selectedDateTime || appointmentData.appointment_date
+                        selectedDateTime: appointmentData.selectedDateTime || appointmentData.appointment_date,
+                        is_preliminary: isPrelim,
+                        duration: appointmentData.duration || (isPrelim ? 20 : 60)
                     };
 
                     const res = await fetch('/api/appointments', {

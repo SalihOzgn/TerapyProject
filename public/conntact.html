@@ -45,98 +45,6 @@
     <script src="./assets/js/i18n.js"></script>
 
     <style>
-      /* Navbar Optimizasyonu */
-      @media (min-width: 1200px) {
-        .container {
-          max-width: 1450px !important;
-        }
-        .header .logo img {
-          height: 90px !important;
-        }
-        .navbar-list {
-          gap: 20px !important;
-        }
-        .navbar-link {
-          font-size: 1.8rem !important;
-          padding-inline: 18px !important;
-          white-space: nowrap !important;
-          font-weight: 600 !important;
-        }
-        .navbar-item .btn {
-          padding: 10px 20px !important;
-          font-size: 1.5rem !important;
-        }
-      }
-
-      .lang-switcher {
-        margin-left: 10px;
-        display: flex;
-        align-items: center;
-      }
-      .lang-toggle-btn {
-        background: var(--verdigris);
-        color: white;
-        border: none;
-        padding: 4px 10px;
-        border-radius: 20px;
-        cursor: pointer;
-        font-weight: 500;
-        font-size: 1.1rem;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        transition: all 0.2s ease;
-      }
-      .lang-toggle-btn:hover {
-        background: var(--midnight-green);
-      }
-      .lang-toggle-btn ion-icon {
-        font-size: 1.4rem;
-      }
-
-      .whatsapp-fab {
-        position: fixed;
-        bottom: 20px;
-        left: 20px;
-        width: 60px;
-        height: 60px;
-        background-color: #25d366;
-        border-radius: 50%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-        z-index: 1000;
-      }
-
-      .whatsapp-fab img {
-        width: 36px;
-        height: 36px;
-      }
-
-      .navbar-item .btn {
-        padding: 6px 15px !important;
-        font-size: 1.3rem !important;
-        min-height: auto !important;
-      }
-
-      @media (min-width: 1200px) {
-        .navbar-list {
-          align-items: center;
-        }
-        .auth-item {
-          margin-left: 10px;
-        }
-        .auth-item:first-of-type {
-          margin-left: auto;
-        }
-        .navbar-link.btn {
-          padding: 6px 16px;
-          font-size: 1.4rem;
-          white-space: nowrap;
-        }
-      }
-
       /* İletişim Formu Güzelleştirme */
       .hero-card {
         padding: 40px !important;
@@ -255,18 +163,18 @@
               <a href="service.html" class="navbar-link title-md" data-i18n="nav_services">Hizmetler</a>
             </li>
 
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-doctors">
               <a href="doctors.html" class="navbar-link title-md" data-i18n="nav_doctors">Doktorlar</a>
             </li>
 
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-blog">
               <a href="blog.html" class="navbar-link title-md">Blog & Videolar</a>
             </li>
 
             <li class="navbar-item">
               <a href="conntact.html" class="navbar-link title-md" data-i18n="nav_contact">İletişim</a>
             </li>
-            <li class="navbar-item">
+            <li class="navbar-item nav-item-appointment">
               <a
                 href="appointment.html"
                 class="navbar-link title-md"
@@ -421,26 +329,26 @@
         >
           <div class="details wow animate__animated animate__fadeInLeft">
             <span data-i18n="contact_info_title" style="font-size: 1.4rem; font-weight: 700; color: var(--verdigris); text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 10px;">İletişim Bilgileri</span>
-            <img src="./assets/images/fast-terapi-logo.png" alt="Fast Terapi Logo" style="height: 60px; margin-bottom: 30px; object-fit: contain;">
+            <img class="contact-clinic-logo logo-img" src="./assets/images/fast-terapi-logo.png" alt="Logo" style="height: 60px; margin-bottom: 30px; object-fit: contain;">
 
             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
               <i class="fa-solid fa-location-dot" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
-              <p data-i18n="address_label" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">Turgut Özal Caddesi, Adana, Çukurova</p>
+              <p class="dynamic-address" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">Turgut Özal Caddesi, Adana, Çukurova</p>
             </div>
 
             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
               <i class="fa-solid fa-envelope" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
-              <p style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">contact@fastterapi.com</p>
+              <a href="mailto:contact@fastterapi.com" class="dynamic-email" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500; text-decoration: none;">contact@fastterapi.com</a>
             </div>
 
             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
               <i class="fa-solid fa-phone" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
-              <p style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">+1 234 567 890</p>
+              <a href="tel:+1234567890" class="dynamic-phone" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500; text-decoration: none;">+1 234 567 890</a>
             </div>
 
             <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px; background: #f8fafc; padding: 16px 20px; border-radius: 12px; border-left: 4px solid var(--verdigris); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
               <i class="fa-solid fa-clock" style="font-size: 2.2rem; color: var(--verdigris); width: 30px; text-align: center;"></i>
-              <p data-i18n="contact_hours" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">Pazartesi - Cumartesi: 9:00 - 18:00</p>
+              <p class="dynamic-hours" style="font-size: 1.6rem; color: #334155; margin: 0; font-weight: 500;">Pazartesi - Cumartesi: 9:00 - 18:00</p>
             </div>
           </div>
 
@@ -488,15 +396,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="email_main">Ana E-posta</span> :
-                    <a href="mailto:contact@therapy.com" class="contact-link"
-                      >contact@&shy;therapy.com</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="email_inquiry">Sorularınız İçin</span> :
-                    <a href="mailto:Info@therapy.com" class="contact-link"
-                      >Info@therapy.com</a
+                    <span data-i18n="email_main">E-posta</span> :
+                    <a href="mailto:contact@fastterapi.com" class="contact-link dynamic-email"
+                      >contact@fastterapi.com</a
                     >
                   </p>
                 </div>
@@ -507,15 +409,9 @@
                 </div>
                 <div>
                   <p>
-                    <span data-i18n="phone_office">Ofis Telefonu</span> :
-                    <a href="tel:0029129102320" class="contact-link"
+                    <span data-i18n="phone_office">Telefon</span> :
+                    <a href="tel:0029129102320" class="contact-link dynamic-phone"
                       >0029129102320</a
-                    >
-                  </p>
-                  <p>
-                    <span data-i18n="phone_mobile">Cep Telefonu</span> :
-                    <a href="tel:000232439493" class="contact-link"
-                      >000 2324 39493</a
                     >
                   </p>
                 </div>
@@ -525,15 +421,13 @@
           <div class="footer-list" data-reveal="bottom">
             <p class="headline-sm footer-list-title" data-i18n="footer_about_title">Hakkımızda</p>
             <p class="text" data-i18n="footer_about_text">
-              Fast Terapi, bireylerin zihinsel sağlıklarını desteklemek ve yaşam
-              kalitelerini artırmak amacıyla kurulmuş bir terapi merkezidir.
-              Deneyimli terapistlerimizle, kişisel gelişim, stres yönetimi,
-              ilişki sorunları ve daha birçok konuda profesyonel destek
-              sunuyoruz.
+              Bireylerin zihinsel ve bedensel sağlıklarını desteklemek ve yaşam
+              kalitelerini artırmak amacıyla kurulmuş uzman kliniğimizde,
+              kişiye özel profesyonel destek sunuyoruz.
             </p>
             <address class="address">
               <ion-icon name="map-outline"></ion-icon>
-              <span class="text" data-i18n="address_label">
+              <span class="text dynamic-address">
                 Turgut Özal Caddesi <br />
                 Adana, Çukurova, 12345
               </span>
